@@ -80,12 +80,17 @@ end
 
 --- Build a RADAR_FRAME packet containing normalized active tracks.
 function M.makeRadarFrame(radarId, radarPos, maxRange, tracks, meta, opts)
+    meta = meta or {}
     return basePacket(M.MSG.RADAR_FRAME, {
         radarId = radarId or "radar_main",
+        radarLabel = meta.radarLabel or radarId or "radar_main",
+        radarType = meta.radarType or "GROUND", -- GROUND | SKY | SONAR | OUTPOST
+        groupId = meta.groupId or "main_base",
+        dimension = meta.dimension or "minecraft:overworld",
         radarPos = radarPos,
         maxRange = maxRange or 150,
         tracks = tracks or {},
-        meta = meta or {},
+        meta = meta,
     }, opts)
 end
 
@@ -94,6 +99,8 @@ function M.makeEntryEvent(entry, opts)
     return basePacket(M.MSG.ENTRY_EVENT, {
         entryId = entry.entryId,
         trackId = entry.trackId,
+        radarId = entry.radarId or "radar_main",
+        groupId = entry.groupId or "main_base",
         name = entry.name,
         entityType = entry.entityType,
         category = entry.category,
@@ -110,6 +117,7 @@ end
 function M.makeTurretStatus(status, opts)
     return basePacket(M.MSG.TURRET_STATUS, {
         turretId = status.turretId or ("turret_" .. tostring(localId())),
+        groupId = status.groupId or "main_base",
         label = status.label or status.turretId or "Turret",
         pos = status.pos,
         state = status.state or M.TURRET_STATE.IDLE,
@@ -129,10 +137,12 @@ end
 
 --- Build a MOC_CMD operator command packet.
 function M.makeMocCmd(cmd, args, targetId, opts)
+    opts = opts or {}
     return basePacket(M.MSG.MOC_CMD, {
         cmd = cmd,
         args = args or {},
-        targetId = targetId, -- nil = broadcast to all relevant nodes
+        targetId = targetId,     -- optional specific computer/node ID
+        groupId = opts.groupId,  -- optional group scope (nil = all groups)
     }, opts)
 end
 
