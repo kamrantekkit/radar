@@ -1,0 +1,59 @@
+# Project Context
+
+## Overview
+This project is a distributed base-defense and situational-awareness system for **Minecraft 1.21** using **CC: Tweaked**, **Create: Radars v5.1.3**, and **Advanced Peripherals**.
+
+It ingests live radar tracks across the area, fuses them with player detection against a trusted whitelist, flags **initial entry points** (specifically highlighting interior pop-ins / teleports vs. perimeter crossings), automates high-level target handoff & safety interlocks while **letting Create: Radars' native weapon network handle continuous aiming/ballistics**, and presents a wide-area tactical view on a **Main Operations Centre (MOC)** console.
+
+---
+
+## System Topology
+
+```text
+  [Create: Radars] + [player_detector]
+                  │
+                  ▼
+       ┌─────────────────────┐
+       │  Radar Ingest Node  │  (radar/)
+       │  - Track lifecycle  │
+       │  - Entry/TP detect  │
+       │  - Player ID fusion │
+       └──────────┬──────────┘
+                  │  rednet (RADAR_FRAME)
+         ┌────────┴────────┐
+         ▼                 ▼
+┌─────────────────┐ ┌─────────────────────────┐
+│  MOC Console    │ │  Turret Controller(s)   │
+│  (moc/)         │ │  (turret/)              │
+│  - Radar map    │◄┤  - Target priority      │
+│  - Stored entry │ │  - Native radar handoff │
+│    inspector    │ │  - Safe/FF interlocks   │
+│  - Entity list  │ │  - Ammo/state telemetry │
+│  - Weapons/Ammo │ │  - Kill-switch override │
+│  - Touch cmds   ├►│  - Watchdog hold-fire   │
+└─────────────────┘ └─────────────────────────┘
+      rednet (MOC_CMD / TURRET_STATUS)
+```
+
+---
+
+## Mod Stack & Integration References
+
+Detailed API notes, 1.21 breaking changes, and verified in-game probe outputs live in `docs/mods/`:
+
+- **CC: Tweaked (1.21):** [docs/mods/cc-tweaked-1.21.md](mods/cc-tweaked-1.21.md)
+- **Create: Radars (`v5.1.3`):** [docs/mods/create-radars-5.1.3.md](mods/create-radars-5.1.3.md)
+- **Advanced Peripherals (`1.21+`):** [docs/mods/advanced-peripherals-1.21.md](mods/advanced-peripherals-1.21.md)
+
+---
+
+## Development & Deployment Workflow
+- **Local Development:** VS Code + LuaLS (`.luarc.json`) + **CraftOS-PC** (`C:\Program Files\CraftOS-PC\CraftOS-PC_console.exe`) for running the local simulator (`sim/`) without launching Minecraft.
+- **Local Verification:** Run `powershell -ExecutionPolicy Bypass -File ".\tools\test.ps1"` to execute `sim/run_sim.lua` headlessly in CraftOS-PC (tests mock radar/player_detector/turret/ammo + `tools/probe.lua` smoke test).
+- **In-Game Deployment:** Source code is hosted on GitHub. Each in-game computer installs its role once via `tools/install.lua` (reading `manifest.json`) and self-updates thereafter by running `update`.
+
+---
+
+## Current Status (Stage 0)
+- **Completed:** Repo scaffolding, GitHub installer (`tools/install.lua`, `manifest.json`), Stage 0 probe (`tools/probe.lua`), mod integration docs (`docs/mods/`), and the CraftOS-PC local simulator (`sim/world.lua`, `sim/mock_radar.lua`, `sim/mock_player_detector.lua`, `sim/mock_turret.lua`, `sim/run_sim.lua`) verified via `tools/test.ps1`.
+- **Pending:** In-game `probe_dump.json` capture from Radar & Turret computers (to lock exact Create: Radars `v5.1.3` peripheral methods/fields) and user confirmation of turret weapon blocks, ROE, MOC monitor layout, and modem setup.
