@@ -27,6 +27,8 @@
         { "src": "common/config.lua", "dst": "common/config.lua" },
         { "src": "common/math3d.lua", "dst": "common/math3d.lua" },
         { "src": "common/net.lua", "dst": "common/net.lua" },
+        { "src": "turret/safety.lua", "dst": "turret/safety.lua" },
+        { "src": "turret/hardware.lua", "dst": "turret/hardware.lua" },
         { "src": "turret/startup.lua", "dst": "startup.lua" },
         { "src": "tools/probe.lua", "dst": "tools/probe.lua" }
       ]
