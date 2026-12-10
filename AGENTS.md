@@ -68,8 +68,7 @@ radar/
 ---
 
 ## 5. Current Project Status & What Is Required Next
-See `docs/PLAN.md` and `docs/CONTEXT.md` for full status. **Stages 0, 1, 2, 3, and 4 (Full Core MVP) are Complete**:
+See `docs/PLAN.md` and `docs/CONTEXT.md` for full status. **All Stages (0–5) are Complete**:
 - **Verified in-game (`probe_dump.json`):** `create_radar:monitor`, `create_radar:network_filterer_block_entity` (`inventory`, size 3), `create_radar:auto_yaw_controller`, `create_radar:auto_pitch_controller` (`stopAuto`), `cbc_cannon_mount` (`getX/Y/Z`, `getYaw/Pitch`, `isRunning`), `createbigcannons:autocannon_ammo_container` (`inventory`, size 2), `player_detector` (`uuid` + `health`/`maxHealth`), `chat_box` (Toast popups), `block_reader`.
-- **Architecture Locked:** Purely native Create: Radars turret targeting wrapped with CC safety/ROE/telemetry, grouped by `groupId` (`main_base`, `outpost_north`, etc.).
-- **Built & Verified in CraftOS-PC:** `common/` (`test_stage1.lua`), `radar/` (`test_stage2.lua`), `turret/` (`test_stage3.lua`), and `moc/` (`test_stage4.lua` — 3-screen military C2 UI with split/expand radar, tap-to-target, entry inspector, and setup wizard).
-- **Next Up (Optional Stage 5):** `chat_box` Toast popups & `$moc` chat commands, Pocket Computer remote, and `redstone_relay` base lockdown sirens/doors.
+- **Architecture Locked:** Purely native Create: Radars turret targeting wrapped with CC safety/ROE/telemetry, grouped by `groupId` (`main_base`, `outpost_north`, etc.), protected by keyed Lua 5.2 packet signing + replay protection (`.net_secret.json` / `netKey`).
+- **Built & Verified in CraftOS-PC:** `common/` (`test_stage1.lua`), `radar/` (`test_stage2.lua`), `turret/` (`test_stage3.lua`), `moc/` (`test_stage4.lua` — 3-screen military C2 UI + setup wizard), and Stage 5 upgrades (`test_stage5.lua` — `chat_box` Toasts & `$moc` commands, `redstone_relay` base lockdown, and `pocket/` wireless handheld C2 remote).

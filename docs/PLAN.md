@@ -11,7 +11,7 @@
 | **Stage 2** | Radar Ingest, Site Grouping & Entry-Point Storage (`radar/`) | 🟢 Complete (7/7) | `entry_store.lua`, `tracker.lua`, `startup.lua` built & verified in CraftOS-PC |
 | **Stage 3** | Native Turret Wrapper, Safety & Telemetry (`turret/`) | 🟢 Complete (4/4) | `safety.lua`, `hardware.lua`, `startup.lua` built & verified in CraftOS-PC |
 | **Stage 4** | Main Operations Centre UI, 2D Map Camera & Entry Inspector (`moc/`) | 🟢 Complete (6/6) | 3-screen military C2 GUI, split/expand radar, tap-to-target, setup wizard verified in CraftOS-PC |
-| **Stage 5** | Optional Upgrades (Chat Box Toasts, Pocket Remote, Lockdown) | ⚪ Not Started (0/3) | Post-MVP |
+| **Stage 5** | Optional Upgrades (Chat Box Toasts, Pocket Remote, Lockdown) | 🟢 Complete (3/3) | `chat_alerts.lua`, `lockdown.lua`, and `pocket/` remote built & verified in CraftOS-PC |
 
 ---
 
@@ -94,6 +94,6 @@ Stage 0 hardware discovery is complete (`tools/probe_dump.json`). Remaining user
 ---
 
 ## Stage 5: Optional Upgrades & Polish
-- [ ] **Chat Alerts, Toasts & Commands (`chat_box`):** Send native Minecraft Toast popups (`sendToastToPlayer`) + chat alerts to trusted players on intrusion/teleport and accept hidden `$moc` commands (`$moc safe`, `$moc trust <player>`, `$moc status`).
-- [ ] **Pocket Computer Remote:** Ender-modem handheld companion for remote alerts, arm/disarm, and temporary whitelisting.
-- [ ] **Base Lockdown (`redstone_relay`):** Trigger alarm sirens, warning lights, or Create blast doors on interior teleport detection.
+- [x] **Chat Alerts, Toasts & Commands (`chat_box`):** Send native Minecraft Toast popups (`sendToastToPlayer`) + chat alerts to trusted players on intrusion/teleport and accept hidden `$moc` commands (`$moc safe`, `$moc trust <player>`, `$moc status`, `$moc estop`, `$moc roe`, `$moc lockdown`).
+- [x] **Pocket Computer Remote:** Ender-modem handheld companion (`pocket/` role in `manifest.json`) sharing signed `netKey` authentication for remote alerts, arm/disarm, ROE, lockdown, E-STOP, and temporary whitelisting.
+- [x] **Base Lockdown (`redstone_relay`):** Trigger alarm sirens, warning lights, or Create blast doors automatically on interior teleport detection or manually via MOC / `$moc` / Pocket Remote.
