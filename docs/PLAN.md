@@ -10,7 +10,7 @@
 | **Stage 1** | Shared Protocol, Config, Net & Zone Math (`common/`) | 🟢 Complete (3/3) | `protocol.lua`, `config.lua`, `math3d.lua`, `net.lua` built & verified in CraftOS-PC |
 | **Stage 2** | Radar Ingest, Site Grouping & Entry-Point Storage (`radar/`) | 🟢 Complete (7/7) | `entry_store.lua`, `tracker.lua`, `startup.lua` built & verified in CraftOS-PC |
 | **Stage 3** | Native Turret Wrapper, Safety & Telemetry (`turret/`) | 🟢 Complete (4/4) | `safety.lua`, `hardware.lua`, `startup.lua` built & verified in CraftOS-PC |
-| **Stage 4** | Main Operations Centre UI, 2D Map Camera & Entry Inspector (`moc/`) | ⚪ Not Started (0/5) | Group/single/ALL views, arrow pan/zoom, toggleable auto-jump, follow, entry inspector |
+| **Stage 4** | Main Operations Centre UI, 2D Map Camera & Entry Inspector (`moc/`) | 🟢 Complete (6/6) | 3-screen military C2 GUI, split/expand radar, tap-to-target, setup wizard verified in CraftOS-PC |
 | **Stage 5** | Optional Upgrades (Chat Box Toasts, Pocket Remote, Lockdown) | ⚪ Not Started (0/3) | Post-MVP |
 
 ---
@@ -81,18 +81,15 @@ Stage 0 hardware discovery is complete (`tools/probe_dump.json`). Remaining user
 
 ## Stage 4: Main Operations Centre (`moc/`)
 **Goal:** Responsive, flicker-free touchscreen command center.
-- [ ] **Group-Aware Multi-Radar Fusion & View Switcher:**
+- [x] **Group-Aware Multi-Radar Fusion & View Switcher:**
   - Group radars and turrets together by `groupId` (e.g., `main_base`, `outpost_north`) with per-station `Watchdog` (`ONLINE` / `OFFLINE`).
   - Switch views between a **Group** (all radars + guns in that site), an **Individual Radar**, or **`ALL`**, deduplicating overlapping tracks by exact UUID (`track.id`) and suppressing false `TELEPORT` alarms on cross-radar `HANDOFF`.
-- [ ] Double-buffered `window.create()` UI supporting either a single tabbed large monitor or a multi-monitor wall:
-  1. **2D Top-Down Tactical Map (No Terrain):** Pure `(X, Z)` coordinate grid with on-screen **arrow pan (`▲ ▼ ◄ ►`)** and **zoom (`+` / `-`)**, range/coverage rings, radar & turret icons, color-coded blips, **`X` entry-point markers**, and toggleable `Entry → Current Pos` vector trails.
-  2. **Instant Jump-To, Follow & Toggleable Auto-Jump:**
-     - Tap any player/entity in the contact list, any stored entry point, any radar/group, or an incoming outpost alert banner `[JUMP]` to snap the map straight to those `(X, Z)` coordinates.
-     - **`[FOLLOW]`** mode tracks a selected player with live `(X, Y, Z)` coordinates as they move.
-     - **`AUTO-JUMP: ON/OFF`** toggle: optionally auto-jumps the map to high-priority outpost/teleport alerts, or stays put and flashes the alert banner with a manual `[JUMP]` button.
-  3. **Stored Entry-Point Inspector & Intrusion Log:** Persistent list of stored entry points (both active and historical across all groups/outposts). Selecting any entry point highlights its exact `(x, y, z)` location on the map with a crosshair and shows its detail card (`Who`, `Group/Radar`, `Coords`, `Distance`, `Entry Class`, `Timestamp`, `Active/Departed`).
-  4. **Contacts List:** Live table of all currently detected players/entities with distance, Y-level, live HP, trust status, and entry classification (`PERIMETER` / `PORTAL` / `TELEPORT!`).
-  5. **Weapons & Ammo Dashboard + Controls:** Per-group & per-turret cards (online status, state, locked target, ammo bar/count) plus touch buttons for **per-group or global `MASTER ARM / SAFE`**, ROE selector, Trusted List editor, and `Clear/Dismiss Entry Markers`.
+- [x] **First-Boot Multi-Monitor Setup Wizard (`moc --setup`):** Lights up each attached monitor so you can tap physical screens to assign `RADAR` (ultra-wide), `CONTACTS`, and `WEAPONS` (falling back to tabs if <3 screens).
+- [x] Double-buffered `window.create()` military C2 UI (NATO palette, threat condition header `CLEAR`/`AMBER`/`RED`):
+  1. **Ultra-Wide 2D Top-Down Tactical Radar (`view_radar.lua`):** True-circle aspect-ratio `(X, Z)` grid, **Split-Pane Multi-Radar Mode (`[SPLIT]` 2-pane / 2×2 quad) + one-tap `[EXP]` expand**, arrow pan (`◄ ▲ ▼ ►`), zoom (`-`/`+`), range rings, radar/turret icons, blips, `X` entry markers, trails, and **tap-entity-on-map** (opens tactical inspector card, `[FOLLOW]`, `[LOCK TARGET]`).
+  2. **Instant Jump-To, Follow & Toggleable Auto-Jump:** Tap any contact, stored entry point, radar/group, or outpost alert `[JUMP]` to snap the radar camera; `[FOLLOW]` tracks a player live; `AUTO-JUMP: ON/OFF` toggles automatic alert jumps.
+  3. **Contacts & Stored Entry-Point Inspector (`view_contacts.lua`):** Top/bottom split (with maximize toggles) showing live contacts (`Callsign | Grp | Dist | Y | HP | Entry | IFF`) and persistent stored entry history; selecting any entry jumps the radar screen to its exact `(X, Z)` crosshair.
+  4. **Weapons & Fire Control Console (`view_weapons.lua`):** Left panel lists all guns grouped by `groupId` with state badges and ammo bars; right panel provides scoped `MASTER ARM / SAFE`, ROE selector (`SAFE`/`PLAYERS`/`ALL`), live telemetry, and full-width red `!! E-STOP ALL !!`.
 
 ---
 
