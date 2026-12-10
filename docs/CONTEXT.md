@@ -10,28 +10,29 @@ It ingests live radar tracks across the area, fuses them with player detection a
 ## System Topology
 
 ```text
-  [Create: Radars] + [player_detector]
-                  │
-                  ▼
-       ┌─────────────────────┐
-       │  Radar Ingest Node  │  (radar/)
-       │  - Track lifecycle  │
-       │  - Entry/TP detect  │
-       │  - Player ID fusion │
-       └──────────┬──────────┘
-                  │  rednet (RADAR_FRAME)
-         ┌────────┴────────┐
-         ▼                 ▼
-┌─────────────────┐ ┌─────────────────────────┐
-│  MOC Console    │ │  Turret Controller(s)   │
-│  (moc/)         │ │  (turret/)              │
-│  - Radar map    │◄┤  - Target priority      │
-│  - Stored entry │ │  - Native radar handoff │
-│    inspector    │ │  - Safe/FF interlocks   │
-│  - Entity list  │ │  - Ammo/state telemetry │
-│  - Weapons/Ammo │ │  - Kill-switch override │
-│  - Touch cmds   ├►│  - Watchdog hold-fire   │
-└─────────────────┘ └─────────────────────────┘
+  [Group: main_base]                [Group: outpost_north]
+   Radars (Ground/Sky/Sonar)         Outpost Radar(s) (Ender Modem)
+   (Wired Modem)                     + Outpost Turrets
+               │                                    │
+               ▼                                    ▼
+       ┌───────────────────────────────────────────────────┐
+       │  Radar Ingest Node(s) — grouped by groupId        │
+       │  - Track lifecycle & hysteresis                   │
+       │  - Entry/TP detect & persistent entry_history     │
+       │  - Exact UUID player_detector fusion              │
+       └─────────────────────────┬─────────────────────────┘
+                                 │  rednet (RADAR_FRAME / ENTRY_EVENT)
+                        ┌────────┴────────┐
+                        ▼                 ▼
+┌──────────────────────────────┐ ┌─────────────────────────┐
+│  MOC Console (moc/)          │ │  Turret Controller(s)   │
+│  - Group / Single / ALL view │◄┤  (turret/, per groupId) │
+│  - 2D map pan/zoom + follow  │ │  - Native radar wrapper │
+│  - Toggleable alert auto-jump│ │  - ROE filter swapping  │
+│  - Stored entry inspector    │ │  - Safe/FF interlocks   │
+│  - Entity list + live HP     │ │  - Ammo/state telemetry │
+│  - Group Weapons/Ammo & cmds ├►│  - Watchdog hold-fire   │
+└──────────────────────────────┘ └─────────────────────────┘
       rednet (MOC_CMD / TURRET_STATUS)
 ```
 

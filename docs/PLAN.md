@@ -8,10 +8,10 @@
 | :--- | :--- | :--- | :--- |
 | **Stage 0** | Hardware Discovery & CraftOS-PC Simulator | 🟢 Complete (4/4) | `probe_dump.json` verified; `docs/mods/` & CraftOS-PC `sim/` aligned to exact v5.1.3 schemas |
 | **Stage 1** | Shared Protocol, Config, Net & Zone Math (`common/`) | 🟢 Complete (3/3) | `protocol.lua`, `config.lua`, `math3d.lua`, `net.lua` built & verified in CraftOS-PC |
-| **Stage 2** | Radar Ingest, Entry-Point Storage & Teleport Detection (`radar/`) | ⚪ Not Started (0/6) | Depends on Stage 1 (+ Stage 0 probe for real Create: Radars fields) |
-| **Stage 3** | Turret Automation, Safety & Telemetry (`turret/`) | ⚪ Not Started (0/4) | Uses native Create: Radars targeting; depends on Stage 0 probe & Stage 1 |
-| **Stage 4** | Main Operations Centre UI & Entry-Point Inspector (`moc/`) | ⚪ Not Started (0/4) | Depends on Stages 1–2 (can test in CraftOS-PC `sim/`) |
-| **Stage 5** | Optional Upgrades (Chat Box, Pocket Remote, Lockdown, Multi-Radar) | ⚪ Not Started (0/4) | Post-MVP |
+| **Stage 2** | Radar Ingest, Site Grouping & Entry-Point Storage (`radar/`) | ⚪ Not Started (0/7) | Depends on Stage 1 (supports multi-radar groups & distant Ender-Modem outposts) |
+| **Stage 3** | Native Turret Wrapper, Safety & Telemetry (`turret/`) | ⚪ Not Started (0/4) | Uses native Create: Radars targeting; scoped per `groupId` |
+| **Stage 4** | Main Operations Centre UI, 2D Map Camera & Entry Inspector (`moc/`) | ⚪ Not Started (0/5) | Group/single/ALL views, arrow pan/zoom, toggleable auto-jump, follow, entry inspector |
+| **Stage 5** | Optional Upgrades (Chat Box Toasts, Pocket Remote, Lockdown) | ⚪ Not Started (0/3) | Post-MVP |
 
 ---
 
@@ -51,19 +51,20 @@ Stage 0 hardware discovery is complete (`tools/probe_dump.json`). Remaining user
 
 ---
 
-## Stage 2: Radar Ingest & Entry-Point Detection (`radar/`)
-**Goal:** Single source of truth for spatial tracking, player identity, and teleport detection.
-- [ ] Poll Create: Radars peripheral at a steady tick rate (0.1–0.25s) with `pcall` safety.
+## Stage 2: Radar Ingest, Site Grouping & Entry-Point Detection (`radar/`)
+**Goal:** Modular sensor node supporting multiple grouped radars and distant outposts (Ground, Sky, Sonar) with exact UUID player fusion and persistent entry-point storage.
+- [ ] Poll `create_radar:monitor` peripheral at a steady tick rate (0.1–0.25s) with `pcall` safety.
+- [ ] Support **site/group identity:** configurable `groupId` (e.g., `"main_base"`, `"outpost_north"`), `radarId`, `radarLabel`, `radarType` (`GROUND` / `SKY` / `SONAR` / `OUTPOST`), `dimension`, and static `radarPos` coordinates.
 - [ ] Apply our own distance filter against `radarPos` and `maxRange` (works around known `getTracks()` out-of-range issues).
 - [ ] **Track Lifecycle & Hysteresis:** Maintain active tracks + a short `lostGraceSeconds` cache (3–5s) so brief sweep flickers don't spawn false new entries.
 - [ ] **Initial Entry-Point Storage & Teleport Classifier:**
-  - Record `entryId`, `firstSeenPos`, and `firstSeenTime` on first appearance of a track ID and persist it to disk (`entry_history.json`, rolling history cap) so past entry points survive reboots and track departures.
+  - Record `entryId`, `firstSeenPos`, `firstSeenTime`, and `radarId` on first appearance of a track ID and persist it to disk (`entry_history.json`, rolling history cap) so past entry points survive reboots and track departures.
   - Classify as **`PERIMETER`** if `dist >= maxRange - edgeBuffer`.
   - Classify as **`PORTAL`** if within a configured expected-entry zone.
   - Classify as **`TELEPORT`** if appearing well inside the perimeter (ender pearl, chorus, `/tp`, login, waystone) — flag as high-priority alert.
   - Emit `ENTRY_EVENT` immediately when a new entry is recorded so the MOC stores and indexes it for inspection.
 - [ ] **Player Identity Fusion (Exact UUID):** Pair `create_radar:monitor` tracks (`track.id`) with Advanced Peripherals `player_detector` (`getPlayerPos(name).uuid`, plus `health`/`maxHealth`) to attach exact Minecraft usernames, live HP, and evaluate the **Trusted Players** list; filter `ITEM` clutter by default.
-- [ ] Broadcast enriched `RADAR_FRAME` packets to MOC and Turret nodes.
+- [ ] Broadcast enriched `RADAR_FRAME` packets (over Wired and/or Ender Modems for distant outposts) to MOC and Turret nodes.
 
 ---
 
@@ -80,16 +81,22 @@ Stage 0 hardware discovery is complete (`tools/probe_dump.json`). Remaining user
 
 ## Stage 4: Main Operations Centre (`moc/`)
 **Goal:** Responsive, flicker-free touchscreen command center.
+- [ ] **Group-Aware Multi-Radar Fusion & View Switcher:**
+  - Group radars and turrets together by `groupId` (e.g., `main_base`, `outpost_north`) with per-station `Watchdog` (`ONLINE` / `OFFLINE`).
+  - Switch views between a **Group** (all radars + guns in that site), an **Individual Radar**, or **`ALL`**, deduplicating overlapping tracks by exact UUID (`track.id`) and suppressing false `TELEPORT` alarms on cross-radar `HANDOFF`.
 - [ ] Double-buffered `window.create()` UI supporting either a single tabbed large monitor or a multi-monitor wall:
-  1. **Tactical Radar Screen:** 2D top-down map, range rings, zoom (`1x`/`2x`/`4x`), turret icons, color-coded blips, **`X` entry-point markers**, and toggleable `Entry → Current Pos` vector trails.
-  2. **Stored Entry-Point Inspector & Intrusion Log:** Persistent list of stored entry points (both active and historical). Selecting any entry point in the list (or tapping its `X` marker on the map) **highlights its exact `(x, y, z)` location on the radar screen with a crosshair/marker**, shows its detail card (`Who`, `Coords`, `Distance`, `Entry Class`, `Timestamp`, `Active/Departed`), and draws its trail if the contact is still on radar.
-  3. **Contacts List:** Live table of all currently detected players/entities with distance, Y-level, trust status, and entry classification (`PERIMETER` / `PORTAL` / `TELEPORT!`).
-  4. **Weapons & Ammo Dashboard + Controls:** Per-turret cards (online status, state, locked target, ammo bar/count) plus touch buttons for `MASTER ARM / SAFE`, ROE selector, Trusted List editor, and `Clear/Dismiss Entry Markers`.
+  1. **2D Top-Down Tactical Map (No Terrain):** Pure `(X, Z)` coordinate grid with on-screen **arrow pan (`▲ ▼ ◄ ►`)** and **zoom (`+` / `-`)**, range/coverage rings, radar & turret icons, color-coded blips, **`X` entry-point markers**, and toggleable `Entry → Current Pos` vector trails.
+  2. **Instant Jump-To, Follow & Toggleable Auto-Jump:**
+     - Tap any player/entity in the contact list, any stored entry point, any radar/group, or an incoming outpost alert banner `[JUMP]` to snap the map straight to those `(X, Z)` coordinates.
+     - **`[FOLLOW]`** mode tracks a selected player with live `(X, Y, Z)` coordinates as they move.
+     - **`AUTO-JUMP: ON/OFF`** toggle: optionally auto-jumps the map to high-priority outpost/teleport alerts, or stays put and flashes the alert banner with a manual `[JUMP]` button.
+  3. **Stored Entry-Point Inspector & Intrusion Log:** Persistent list of stored entry points (both active and historical across all groups/outposts). Selecting any entry point highlights its exact `(x, y, z)` location on the map with a crosshair and shows its detail card (`Who`, `Group/Radar`, `Coords`, `Distance`, `Entry Class`, `Timestamp`, `Active/Departed`).
+  4. **Contacts List:** Live table of all currently detected players/entities with distance, Y-level, live HP, trust status, and entry classification (`PERIMETER` / `PORTAL` / `TELEPORT!`).
+  5. **Weapons & Ammo Dashboard + Controls:** Per-group & per-turret cards (online status, state, locked target, ammo bar/count) plus touch buttons for **per-group or global `MASTER ARM / SAFE`**, ROE selector, Trusted List editor, and `Clear/Dismiss Entry Markers`.
 
 ---
 
 ## Stage 5: Optional Upgrades & Polish
-- [ ] **Chat Alerts & Commands (`chat_box`):** Whisper trusted players on intrusion/teleport and accept hidden `$moc` commands (`$moc safe`, `$moc trust <player>`, `$moc status`).
+- [ ] **Chat Alerts, Toasts & Commands (`chat_box`):** Send native Minecraft Toast popups (`sendToastToPlayer`) + chat alerts to trusted players on intrusion/teleport and accept hidden `$moc` commands (`$moc safe`, `$moc trust <player>`, `$moc status`).
 - [ ] **Pocket Computer Remote:** Ender-modem handheld companion for remote alerts, arm/disarm, and temporary whitelisting.
 - [ ] **Base Lockdown (`redstone_relay`):** Trigger alarm sirens, warning lights, or Create blast doors on interior teleport detection.
-- [ ] **Multi-Radar Sensor Fusion:** Merge multiple radar dishes into one unified world-coordinate map on the MOC.
