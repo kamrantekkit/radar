@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "roles": {
+    "probe": {
+      "description": "Stage 0 hardware & peripheral discovery probe",
+      "files": [
+        { "src": "tools/probe.lua", "dst": "probe.lua" }
+      ]
+    },
+    "radar": {
+      "description": "Radar Ingest & Entry-Point Detection node",
+      "files": [
+        { "src": "common/protocol.lua", "dst": "common/protocol.lua" },
+        { "src": "radar/startup.lua", "dst": "startup.lua" },
+        { "src": "tools/probe.lua", "dst": "tools/probe.lua" }
+      ]
+    },
+    "turret": {
+      "description": "Turret Controller & Fire Control node",
+      "files": [
+        { "src": "common/protocol.lua", "dst": "common/protocol.lua" },
+        { "src": "turret/startup.lua", "dst": "startup.lua" },
+        { "src": "tools/probe.lua", "dst": "tools/probe.lua" }
+      ]
+    },
+    "moc": {
+      "description": "Main Operations Centre (MOC) console & radar display",
+      "files": [
+        { "src": "common/protocol.lua", "dst": "common/protocol.lua" },
+        { "src": "moc/startup.lua", "dst": "startup.lua" },
+        { "src": "tools/probe.lua", "dst": "tools/probe.lua" }
+      ]
+    }
+  }
+}
