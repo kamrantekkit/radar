@@ -185,4 +185,8 @@ end
 
 runScenarioTest()
 runProbeSmokeTest()
-print("\nALL STAGE 0 LOCAL CHECKS PASSED!")
+
+print("")
+require("sim.test_stage1")
+
+print("\nALL LOCAL CHECKS PASSED!")
