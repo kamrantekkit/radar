@@ -20,15 +20,15 @@ Multi-computer radar surveillance, entry-point / teleport detection, and automat
 
 ## Installing / Updating In-Game (GitHub)
 
-Once this repo is pushed to GitHub, update `REPO_BASE` in `tools/install.lua` (or pass `--repo user/repo` when running):
+Run on each computer (`radar`, `turret`, `moc`, or `probe`):
 
 ```sh
-wget run https://raw.githubusercontent.com/<USER>/<REPO>/main/tools/install.lua <role>
+wget run https://raw.githubusercontent.com/kamrantekkit/radar/master/tools/install.lua <role>
 ```
 
-Valid `<role>` values: `radar`, `turret`, `moc`, `probe`.
-
-After the first install, computers can self-update with:
+- Automatically installs `<role>/startup.lua` as `/startup.lua` so the node starts on boot.
+- Prompts once for a **Network Password** (saved locally to `.net_secret.json`, never committed to GitHub), or pass `--key <password>` directly. You can also override it anytime via `"netKey"` in each node's local config (`radar_config.json`, `turret_config.json`, `moc_config.json`).
+- After the first install, self-update anytime with:
 
 ```sh
 update

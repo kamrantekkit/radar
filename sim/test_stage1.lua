@@ -179,6 +179,58 @@ local function testNetAndWatchdog()
     assertTrue(#sent == 2, "Expected 2 sent packets")
     assertTrue(sent[1].proto == Protocol.PROTOCOL, "Protocol string mismatch")
     assertTrue(sent[2].pkt.seq == sent[1].pkt.seq + 1, "Sequence numbers should increment")
+
+    -- Test keyed packet authentication, tampering, wrong key, replay, and staleness
+    Net.setSecret("hunter2-moc-secret")
+    local cmdPkt = Protocol.makeMocCmd(Protocol.CMD.MASTER_ARM, { armed = true }, nil, { ts = 100000, seq = 7, senderId = 5 })
+    Net.sign(cmdPkt)
+    assertTrue(type(cmdPkt.auth) == "string" and #cmdPkt.auth == 16, "Signed packet must have 16-char hex auth MAC")
+
+    -- 1. Valid packet passes
+    local ok1, err1 = Net.verify(cmdPkt, 100500)
+    assertTrue(ok1, "Valid signed packet must pass: " .. tostring(err1))
+
+    -- 2. Replayed packet (same senderId + ts + seq) must be rejected
+    local okReplay = Net.verify(cmdPkt, 100600)
+    assertTrue(not okReplay, "Replayed packet must be rejected")
+
+    -- 3. Tampered payload must be rejected
+    local tampered = Protocol.makeMocCmd(Protocol.CMD.MASTER_ARM, { armed = true }, nil, { ts = 101000, seq = 8, senderId = 5 })
+    Net.sign(tampered)
+    tampered.data.armed = false
+    local okTamper = Net.verify(tampered, 101100)
+    assertTrue(not okTamper, "Tampered packet payload must be rejected")
+
+    -- 4. Unsigned packet must be rejected when secret is active
+    local unsigned = Protocol.makeMocCmd(Protocol.CMD.EMERGENCY_STOP, {}, nil, { ts = 101200, seq = 9, senderId = 99 })
+    local okUnsigned = Net.verify(unsigned, 101300)
+    assertTrue(not okUnsigned, "Unsigned packet must be rejected when secret is set")
+
+    -- 5. Stale packet (>15s old) must be rejected
+    local stalePkt = Protocol.makeMocCmd(Protocol.CMD.MASTER_ARM, { armed = false }, nil, { ts = 50000, seq = 10, senderId = 5 })
+    Net.sign(stalePkt)
+    local okStale = Net.verify(stalePkt, 100000)
+    assertTrue(not okStale, "Stale packet (>15s) must be rejected")
+
+    -- 6. Wrong password must reject
+    local wrongKeyPkt = Protocol.makeMocCmd(Protocol.CMD.PING, {}, nil, { ts = 102000, seq = 11, senderId = 5 })
+    Net.setSecret("wrong-password")
+    Net.sign(wrongKeyPkt)
+    Net.setSecret("hunter2-moc-secret")
+    local okWrong = Net.verify(wrongKeyPkt, 102100)
+    assertTrue(not okWrong, "Packet signed with wrong password must be rejected")
+
+    -- 7. configureSecret loads .net_secret.json and allows local cfg.netKey override
+    local tmpSecret = "tmp_net_secret.json"
+    Config.save(tmpSecret, { netKey = "file-secret" })
+    local loaded1, src1 = Net.configureSecret("", tmpSecret)
+    assertTrue(loaded1 and src1 == "secret_file" and Net.getSecret() == "file-secret",
+        "Should load secret from .net_secret.json")
+    local loaded2, src2 = Net.configureSecret("local-cfg-override", tmpSecret)
+    assertTrue(loaded2 and src2 == "config" and Net.getSecret() == "local-cfg-override",
+        "Local config netKey should override .net_secret.json")
+    fs.delete(tmpSecret)
+    Net.setSecret(nil)
 end
 
 print("=== Running Stage 1 (common/) Unit Tests ===")
