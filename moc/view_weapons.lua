@@ -174,8 +174,15 @@ function M.render(win, hitboxes, state, tsMs)
         end
     end
 
-    -- Bottom Full-Width Emergency Stop Button
+    -- Bottom Full-Width Lockdown & Emergency Stop Buttons
     local estopY = h - 1
+    if estopY > ry + 2 then
+        local lockY = estopY - 2
+        local lOn = state.lockdownActive == true
+        local lLabel = UI.fit(lOn and "  [ LOCKDOWN: ENGAGED ]  " or "   [ LOCKDOWN: CLEAR ]   ", rw)
+        UI.drawButton(win, hitboxes, rx, lockY, lLabel, "TOGGLE_LOCKDOWN", {},
+            lOn and colors.white or colors.black, lOn and colors.magenta or colors.yellow)
+    end
     if estopY > ry then
         local label = UI.fit("   !! EMERGENCY STOP ALL !!   ", rw)
         UI.fillRect(win, rx, estopY, w - 1, estopY, P.btnDangerBg)

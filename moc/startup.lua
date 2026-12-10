@@ -15,6 +15,8 @@ local UI = require("moc.ui_util")
 local ViewRadar = require("moc.view_radar")
 local ViewContacts = require("moc.view_contacts")
 local ViewWeapons = require("moc.view_weapons")
+local ChatAlerts = require("moc.chat_alerts")
+local Lockdown = require("moc.lockdown")
 
 local CONFIG_PATH = "moc_config.json"
 
@@ -31,6 +33,17 @@ local DEFAULT_CONFIG = {
     radarTimeoutMs = 4000,
     turretTimeoutMs = 4000,
     maxHistory = 200,
+    -- Stage 5: Chat Box Toast alerts & $moc authorized players
+    alertPlayers = { "kamrantekkit" },
+    alertCooldownMs = 10000,
+    chatPrefix = "MOC",
+    -- Stage 5: Redstone Relay Base Lockdown
+    lockdownRelay = "",
+    lockdownUseRelay = true,
+    sirenSide = "top",
+    doorSide = "bottom",
+    invertDoorSignal = false,
+    autoLockdownOnTeleport = true,
 }
 
 local function findMonitors()
@@ -206,6 +219,8 @@ local function handleAction(state, action, payload, sendCmd)
         sendCmd(Protocol.CMD.SET_ROE, { roe = payload.roe }, payload.targetId, payload.groupId)
     elseif action == "CMD_ESTOP" then
         sendCmd(Protocol.CMD.EMERGENCY_STOP, {})
+    elseif action == "TOGGLE_LOCKDOWN" and payload.setLockdown then
+        payload.setLockdown(not state.lockdownActive, "MOC_UI")
     end
 end
 
@@ -233,6 +248,29 @@ local function main(...)
         turretTimeoutMs = cfg.turretTimeoutMs,
         maxHistory = cfg.maxHistory,
     })
+    local chatAlerts = ChatAlerts.new(cfg)
+    local lockdown = Lockdown.new(cfg)
+    state.lockdownActive = lockdown.active
+
+    local function setLockdown(enabled, reason)
+        lockdown:set(enabled, reason)
+        state.lockdownActive = lockdown.active
+    end
+
+    local function getStatusText()
+        local tsMs = os.epoch("utc")
+        local radars = state:getRadars(nil, tsMs)
+        local turrets = state:getTurrets(nil, tsMs)
+        local onlineR, onlineT, totalAmmo = 0, 0, 0
+        for _, r in ipairs(radars) do if r.online then onlineR = onlineR + 1 end end
+        for _, t in ipairs(turrets) do
+            if t.online then onlineT = onlineT + 1 end
+            totalAmmo = totalAmmo + (t.ammoCount or 0)
+        end
+        return string.format("COND:%s | RDR:%d/%d | GUN:%d/%d | AMMO:%d | LOCKDN:%s",
+            state:getThreatLevel(tsMs), onlineR, #radars, onlineT, #turrets,
+            totalAmmo, state.lockdownActive and "ON" or "OFF")
+    end
 
     local function sendCmd(cmd, cmdArgs, targetId, groupId)
         Net.broadcast(Protocol.makeMocCmd(cmd, cmdArgs, targetId, { groupId = groupId }))
@@ -339,9 +377,20 @@ local function main(...)
                 if pkt.type == Protocol.MSG.RADAR_FRAME then
                     state:ingestRadarFrame(pkt.data, tsMs)
                 elseif pkt.type == Protocol.MSG.ENTRY_EVENT then
-                    state:ingestEntryEvent(pkt.data, tsMs)
+                    local entry, highPrio = state:ingestEntryEvent(pkt.data, tsMs)
+                    if highPrio and entry then
+                        chatAlerts:notifyIntrusion(entry, tsMs)
+                        if lockdown:onEntryEvent(entry) then
+                            state.lockdownActive = lockdown.active
+                        end
+                    end
                 elseif pkt.type == Protocol.MSG.TURRET_STATUS then
                     state:ingestTurretStatus(pkt.data, tsMs)
+                elseif pkt.type == Protocol.MSG.MOC_CMD then
+                    local d = pkt.data
+                    if d.cmd == Protocol.CMD.SET_LOCKDOWN then
+                        setLockdown(d.args and d.args.enabled == true, "REMOTE")
+                    end
                 end
             end
         end
@@ -357,6 +406,8 @@ local function main(...)
                     if action == "SWITCH_TAB" and payload and payload.role then
                         s.role = payload.role
                     elseif action then
+                        payload = payload or {}
+                        payload.setLockdown = setLockdown
                         handleAction(state, action, payload, sendCmd)
                     end
                     renderAll()
@@ -367,9 +418,21 @@ local function main(...)
                 if action == "SWITCH_TAB" and payload and payload.role then
                     s.role = payload.role
                 elseif action then
+                    payload = payload or {}
+                    payload.setLockdown = setLockdown
                     handleAction(state, action, payload, sendCmd)
                 end
                 renderAll()
+            elseif ev == "chat" then
+                -- Advanced Peripherals chat_box event: ev, username, message, uuid, isHidden
+                local handled = chatAlerts:handleChatCommand(p1, p2, {
+                    getStatusText = getStatusText,
+                    sendCmd = sendCmd,
+                    setLockdown = function(on) setLockdown(on, "CHAT:" .. tostring(p1)) end,
+                })
+                if handled then
+                    renderAll()
+                end
             end
         end
     end
