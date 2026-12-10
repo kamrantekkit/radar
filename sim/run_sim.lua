@@ -188,5 +188,7 @@ runProbeSmokeTest()
 
 print("")
 require("sim.test_stage1")
+print("")
+require("sim.test_stage2")
 
 print("\nALL LOCAL CHECKS PASSED!")
