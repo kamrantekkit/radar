@@ -1,7 +1,6 @@
 -- sim/world.lua
 -- Deterministic entity & scenario simulator for local CraftOS-PC testing.
--- Simulates trusted players, perimeter walkers, interior teleports, portal entries,
--- hostile mobs, and brief radar sweep dropouts.
+-- Aligned to verified Create: Radars v5.1.3 & Advanced Peripherals 1.21 schemas.
 
 local M = {}
 
@@ -18,24 +17,31 @@ function M.new(opts)
         radarPos = opts.radarPos or { x = 0, y = 64, z = 0 },
         maxRange = opts.maxRange or 150,
         time = 0,
+        baseTick = opts.baseTick or 85000,
         entities = {},
         knownPortals = opts.knownPortals or {
             { name = "Nether Portal", pos = { x = 15, y = 64, z = -20 }, radius = 6 },
         },
     }
 
+    function self:getTick()
+        return self.baseTick + math.floor(self.time * 20)
+    end
+
     function self:addEntity(spec)
         local e = {
-            id = spec.id,
+            id = spec.id, -- real UUID string
             name = spec.name,
-            category = spec.category or "mob", -- "player" | "mob" | "contraption" | "projectile"
-            entityType = spec.entityType or "minecraft:player",
+            category = spec.category or "MOB", -- UPPERCASE: PLAYER | MOB | ANIMAL | ITEM | CONTRAPTION
+            entityType = spec.entityType or "entity.minecraft.player",
             pos = { x = spec.pos.x, y = spec.pos.y, z = spec.pos.z },
             vel = {
                 x = (spec.vel and spec.vel.x) or 0,
                 y = (spec.vel and spec.vel.y) or 0,
                 z = (spec.vel and spec.vel.z) or 0,
             },
+            health = spec.health or 20,
+            maxHealth = spec.maxHealth or 20,
             spawnAt = spec.spawnAt or 0,
             despawnAt = spec.despawnAt,
             dropoutStart = spec.dropoutStart,
@@ -98,22 +104,26 @@ function M.createDefaultScenario()
 
     -- 1. Trusted player patrolling near base center
     world:addEntity({
-        id = "uuid-steve-0001",
-        name = "Steve",
-        category = "player",
-        entityType = "minecraft:player",
+        id = "d1d00fb5-ab98-4a2f-a0fd-25d0a1fc0ad0",
+        name = "kamrantekkit",
+        category = "PLAYER",
+        entityType = "entity.minecraft.player",
         pos = { x = 12, y = 64, z = 0 },
+        health = 20,
+        maxHealth = 20,
         orbit = { cx = 0, cz = 0, radius = 12, speed = 0.4 },
     })
 
-    -- 2. Untrusted intruder walking in from the outer perimeter (with a brief 0.5s sweep dropout)
+    -- 2. Untrusted intruder walking in from the outer perimeter (with brief 0.5s sweep dropout)
     world:addEntity({
-        id = "uuid-bandit-walk",
+        id = "11111111-2222-4333-8444-555555555501",
         name = "Bandit_Walk",
-        category = "player",
-        entityType = "minecraft:player",
+        category = "PLAYER",
+        entityType = "entity.minecraft.player",
         pos = { x = 146, y = 64, z = 12 },
         vel = { x = -4.0, y = 0, z = -0.3 },
+        health = 18,
+        maxHealth = 20,
         spawnAt = 0.5,
         dropoutStart = 3.0,
         dropoutEnd = 3.5,
@@ -121,35 +131,50 @@ function M.createDefaultScenario()
 
     -- 3. Untrusted intruder teleporting inside the perimeter at t = 4.0s
     world:addEntity({
-        id = "uuid-bandit-tp",
+        id = "11111111-2222-4333-8444-555555555502",
         name = "Bandit_TP",
-        category = "player",
-        entityType = "minecraft:player",
+        category = "PLAYER",
+        entityType = "entity.minecraft.player",
         pos = { x = -28, y = 66, z = 22 },
         vel = { x = 2.0, y = 0, z = -1.5 },
+        health = 20,
+        maxHealth = 20,
         spawnAt = 4.0,
     })
 
-    -- 4. Player arriving via the configured Nether Portal at t = 6.0s
+    -- 4. Player arriving via configured Nether Portal at t = 6.0s
     world:addEntity({
-        id = "uuid-portal-alex",
+        id = "11111111-2222-4333-8444-555555555503",
         name = "Alex_Portal",
-        category = "player",
-        entityType = "minecraft:player",
+        category = "PLAYER",
+        entityType = "entity.minecraft.player",
         pos = { x = 16, y = 64, z = -19 },
         vel = { x = -1.2, y = 0, z = 1.0 },
+        health = 20,
+        maxHealth = 20,
         spawnAt = 6.0,
     })
 
     -- 5. Hostile mob flying overhead
     world:addEntity({
-        id = "entity-phantom-42",
+        id = "22222222-3333-4444-8555-666666666601",
         name = nil,
-        category = "mob",
-        entityType = "minecraft:phantom",
+        category = "MOB",
+        entityType = "entity.minecraft.phantom",
         pos = { x = 70, y = 96, z = -45 },
         vel = { x = -3.0, y = -0.2, z = 2.0 },
         spawnAt = 1.0,
+    })
+
+    -- 6. Dropped item clutter (verified in probe_dump.json — should be filtered by default)
+    world:addEntity({
+        id = "7e4c0e45-3805-4ef9-87d9-6af7b14d89e6",
+        name = nil,
+        category = "ITEM",
+        entityType = "entity.minecraft.item",
+        pos = { x = -20, y = 64, z = -10 },
+        vel = { x = 0, y = 0, z = 0 },
+        spawnAt = 0,
     })
 
     return world

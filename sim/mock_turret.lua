@@ -1,81 +1,60 @@
 -- sim/mock_turret.lua
--- Mock Turret Controller + Ammo Inventory peripheral for local CraftOS-PC testing.
+-- Mock Create Big Cannons + Create: Radars v5.1.3 turret peripherals matching probe_dump.json:
+--   - cbc_cannon_mount
+--   - createbigcannons:autocannon_ammo_container (inventory, size 2)
+--   - create_radar:network_filterer_block_entity (inventory, size 3)
+--   - create_radar:auto_yaw_controller & auto_pitch_controller
 
 local M = {}
 
 function M.new(opts)
     opts = opts or {}
-    local yaw = 0
+    local pos = opts.pos or { x = 10, y = 72, z = -5 }
+    local yaw = 90
     local pitch = 0
-    local target = nil
+    local running = true
+    local autoActive = true
     local ammoCount = opts.initialAmmo or 64
     local ammoItem = opts.ammoItem or "createbigcannons:ap_autocannon_round"
+    local filterSlots = opts.filterSlots or {
+        [1] = { name = "create_radar:ident_filter_item", count = 1 },
+        [2] = { name = "create_radar:target_filter_item", count = 1 },
+    }
     local fireLog = {}
 
-    local turret = {}
-
-    function turret.setYaw(deg)
-        yaw = tonumber(deg) or yaw
-    end
-
-    function turret.setPitch(deg)
-        pitch = tonumber(deg) or pitch
-    end
-
-    function turret.setTarget(x, y, z)
-        target = { x = x, y = y, z = z }
-    end
-
-    function turret.getYaw()
-        return yaw
-    end
-
-    function turret.getPitch()
-        return pitch
-    end
-
-    function turret.fire()
-        if ammoCount <= 0 then
-            return false, "EMPTY"
+    -- 1. cbc_cannon_mount
+    local mount = {}
+    function mount.getX() return pos.x end
+    function mount.getY() return pos.y end
+    function mount.getZ() return pos.z end
+    function mount.getYaw() return yaw end
+    function mount.getPitch() return pitch end
+    function mount.getDirection() return "east" end
+    function mount.isRunning() return running end
+    function mount.assemble() running = true end
+    function mount.disassemble() running = false end
+    function mount.setYaw(deg) yaw = tonumber(deg) or yaw end
+    function mount.setPitch(deg) pitch = tonumber(deg) or pitch end
+    function mount.fire()
+        if not running or ammoCount <= 0 then
+            return false
         end
         ammoCount = ammoCount - 1
-        table.insert(fireLog, {
-            yaw = yaw,
-            pitch = pitch,
-            target = target,
-            ammoRemaining = ammoCount,
-        })
+        table.insert(fireLog, { yaw = yaw, pitch = pitch, ammoRemaining = ammoCount })
         return true
     end
+    function mount._getFireLog() return fireLog end
 
-    function turret.getInfo()
-        return {
-            yaw = yaw,
-            pitch = pitch,
-            ammo = ammoCount,
-            shotsFired = #fireLog,
-        }
-    end
-
-    function turret._getFireLog()
-        return fireLog
-    end
-
-    -- Standard CC: Tweaked inventory peripheral mock for ammo storage
+    -- 2. createbigcannons:autocannon_ammo_container (size 2)
     local ammoBox = {}
-
-    function ammoBox.size()
-        return 27
-    end
-
+    function ammoBox.size() return 2 end
+    function ammoBox.getItemLimit() return 64 end
     function ammoBox.list()
-        if ammoCount <= 0 then
-            return {}
-        end
+        if ammoCount <= 0 then return {} end
         local slots = {}
         local rem = ammoCount
         local slot = 1
-        while rem > 0 and slot <= 27 do
+        while rem > 0 and slot <= 2 do
             local stack = math.min(64, rem)
             slots[slot] = { name = ammoItem, count = stack }
             rem = rem - stack
@@ -83,13 +62,43 @@ function M.new(opts)
         end
         return slots
     end
-
     function ammoBox.getItemDetail(slot)
-        local items = ammoBox.list()
-        return items[slot]
+        return ammoBox.list()[slot]
     end
 
-    return turret, ammoBox
+    -- 3. create_radar:network_filterer_block_entity (size 3)
+    local filterer = {}
+    function filterer.size() return 3 end
+    function filterer.getItemLimit() return 1 end
+    function filterer.list()
+        local out = {}
+        for k, v in pairs(filterSlots) do
+            out[k] = { name = v.name, count = v.count }
+        end
+        return out
+    end
+    function filterer.getItemDetail(slot)
+        return filterSlots[slot]
+    end
+
+    -- 4. create_radar:auto_yaw_controller & auto_pitch_controller
+    local autoYaw = {}
+    function autoYaw.getAngle() return yaw end
+    function autoYaw.setAngle(deg) yaw = tonumber(deg) or yaw end
+
+    local autoPitch = {}
+    function autoPitch.getAngle() return pitch end
+    function autoPitch.setAngle(deg) pitch = tonumber(deg) or pitch end
+    function autoPitch.stopAuto() autoActive = false end
+    function autoPitch._isAutoActive() return autoActive end
+
+    return {
+        mount = mount,
+        ammoBox = ammoBox,
+        filterer = filterer,
+        autoYaw = autoYaw,
+        autoPitch = autoPitch,
+    }
 end
 
 return M

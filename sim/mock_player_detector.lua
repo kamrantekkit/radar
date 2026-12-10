@@ -1,5 +1,5 @@
 -- sim/mock_player_detector.lua
--- Mock Advanced Peripherals 1.21 `player_detector` backed by sim/world.lua.
+-- Mock Advanced Peripherals 1.21 `player_detector` matching verified probe_dump.json.
 
 local M = {}
 
@@ -17,7 +17,7 @@ function M.new(world, detectorPos)
     function p.getOnlinePlayers()
         local names = {}
         for _, e in ipairs(world.entities) do
-            if e.category == "player" and e.name and world:isActive(e) then
+            if e.category == "PLAYER" and e.name and world:isActive(e) then
                 table.insert(names, e.name)
             end
         end
@@ -28,7 +28,7 @@ function M.new(world, detectorPos)
         local r = tonumber(range) or 64
         local names = {}
         for _, e in ipairs(world.entities) do
-            if e.category == "player" and e.name and world:isActive(e) then
+            if e.category == "PLAYER" and e.name and world:isActive(e) then
                 if dist3(e.pos, origin) <= r then
                     table.insert(names, e.name)
                 end
@@ -39,13 +39,22 @@ function M.new(world, detectorPos)
 
     function p.getPlayerPos(username)
         for _, e in ipairs(world.entities) do
-            if e.category == "player" and e.name == username and world:isActive(e) then
+            if e.category == "PLAYER" and e.name == username and world:isActive(e) then
                 return {
+                    uuid = e.id,
+                    name = e.name,
                     x = e.pos.x,
                     y = e.pos.y,
                     z = e.pos.z,
-                    dimension = "minecraft:overworld",
+                    yaw = 0,
+                    pitch = 0,
                     eyeHeight = 1.62,
+                    health = e.health or 20,
+                    maxHealth = e.maxHealth or 20,
+                    airSupply = 300,
+                    dimension = "minecraft:overworld",
+                    respawnDimension = "minecraft:overworld",
+                    respawnAngle = 0,
                 }
             end
         end

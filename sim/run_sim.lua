@@ -1,8 +1,6 @@
 -- sim/run_sim.lua
 -- Stage 0 verification runner for CraftOS-PC (works interactively or --headless).
--- Tests:
---   1. Mock radar, player_detector, and turret + ammo peripherals across a 7s scenario.
---   2. tools/probe.lua running against the mocked peripheral bus.
+-- Verified against real probe_dump.json peripheral types & schemas.
 
 -- Allow running from either `/` or a read-only mount at `/repo`
 if fs and fs.exists("/repo/sim/world.lua") then
@@ -28,89 +26,122 @@ local function assertTrue(cond, msg)
 end
 
 local function runScenarioTest()
-    print("=== [1/2] Running Mock World & Peripherals Test ===")
+    print("=== [1/2] Running Verified-Schema World & Peripherals Test ===")
     local world = World.createDefaultScenario()
-    local radar = MockRadar.new(world)
+    local monitor = MockRadar.new(world)
     local detector = MockPlayerDetector.new(world)
-    local turret, ammoBox = MockTurret.new({ initialAmmo = 64 })
+    local t = MockTurret.new({ initialAmmo = 64 })
 
     local seen = {}
     local sawDropout = false
     local sawTeleport = false
     local sawPerimeter = false
+    local sawPortal = false
+    local filteredItems = 0
+    local uuidMatchedPlayers = {}
 
-    for step = 0, 14 do
-        local tracks = radar.getTracks()
-        local activeIds = {}
-
-        for _, tr in ipairs(tracks) do
-            activeIds[tr.id] = true
-            if not seen[tr.id] then
-                local d = dist3(tr.position, world.radarPos)
-                local class = "TELEPORT"
-                if d >= (world.maxRange - 15) then
-                    class = "PERIMETER"
-                    sawPerimeter = true
-                else
-                    for _, portal in ipairs(world.knownPortals) do
-                        if dist3(tr.position, portal.pos) <= portal.radius then
-                            class = "PORTAL"
-                            break
-                        end
-                    end
-                    if class == "TELEPORT" and world.time > 0 then
-                        sawTeleport = true
-                    end
-                end
-                seen[tr.id] = true
-                print(string.format("  t=%.1fs NEW %-18s dist=%5.1f class=%s",
-                    world.time, tr.id, d, class))
+    for _ = 0, 14 do
+        -- Build UUID -> player lookup from player_detector (verified exact UUID fusion!)
+        local playerByUuid = {}
+        for _, pname in ipairs(detector.getPlayersInRange(200)) do
+            local pinfo = detector.getPlayerPos(pname)
+            if pinfo and pinfo.uuid then
+                playerByUuid[pinfo.uuid] = pinfo
             end
         end
 
-        if world.time >= 3.0 and world.time < 3.5 and not activeIds["uuid-bandit-walk"] then
+        local tracks = monitor.getTracks()
+        local activeIds = {}
+
+        for _, tr in ipairs(tracks) do
+            assertTrue(type(tr.scannedTime) == "number", "Track missing scannedTime")
+            if tr.category == "ITEM" then
+                filteredItems = filteredItems + 1
+            else
+                activeIds[tr.id] = true
+                local pinfo = playerByUuid[tr.id]
+                if pinfo then
+                    uuidMatchedPlayers[pinfo.name] = pinfo.health
+                end
+                if not seen[tr.id] then
+                    local d = dist3(tr.position, world.radarPos)
+                    local class = "TELEPORT"
+                    if d >= (world.maxRange - 15) then
+                        class = "PERIMETER"
+                        sawPerimeter = true
+                    else
+                        for _, portal in ipairs(world.knownPortals) do
+                            if dist3(tr.position, portal.pos) <= portal.radius then
+                                class = "PORTAL"
+                                sawPortal = true
+                                break
+                            end
+                        end
+                        if class == "TELEPORT" and world.time > 0 then
+                            sawTeleport = true
+                        end
+                    end
+                    seen[tr.id] = true
+                    print(string.format("  t=%.1fs NEW %-14s cat=%-6s dist=%5.1f class=%s",
+                        world.time, (pinfo and pinfo.name or tr.entityType), tr.category, d, class))
+                end
+            end
+        end
+
+        if world.time >= 3.0 and world.time < 3.5 and not activeIds["11111111-2222-4333-8444-555555555501"] then
             sawDropout = true
         end
 
         world:step(0.5)
     end
 
-    local players = detector.getPlayersInRange(200)
-    assertTrue(#players >= 3, "Expected >=3 players in range, got " .. tostring(#players))
+    assertTrue(filteredItems > 0, "Expected ITEM clutter to be filtered")
+    assertTrue(uuidMatchedPlayers["kamrantekkit"] == 20, "Expected exact UUID match for kamrantekkit")
+    assertTrue(uuidMatchedPlayers["Bandit_TP"] == 20, "Expected exact UUID match for Bandit_TP")
     assertTrue(sawPerimeter, "Expected perimeter entry detection")
+    assertTrue(sawPortal, "Expected portal entry detection")
     assertTrue(sawTeleport, "Expected interior teleport detection")
     assertTrue(sawDropout, "Expected simulated radar dropout window")
 
-    -- Test turret fire + ammo decrement
-    turret.setYaw(45)
-    turret.setPitch(12.5)
-    local fired = turret.fire()
-    assertTrue(fired, "Turret should fire with ammo available")
-    local items = ammoBox.list()
-    assertTrue(items[1] and items[1].count == 63, "Ammo count should decrement from 64 to 63")
+    -- Test turret wrapper peripherals (cbc_cannon_mount, ammo container, filterer, auto_pitch)
+    assertTrue(t.mount.getX() == 10 and t.mount.getY() == 72, "Mount world coordinates mismatch")
+    assertTrue(t.ammoBox.size() == 2, "Autocannon ammo container size should be 2")
+    assertTrue(t.filterer.size() == 3, "Network filterer size should be 3")
+    local fired = t.mount.fire()
+    assertTrue(fired, "Mount should fire with ammo available")
+    assertTrue(t.ammoBox.list()[1].count == 63, "Ammo count should decrement 64 -> 63")
+    t.autoPitch.stopAuto()
+    assertTrue(not t.autoPitch._isAutoActive(), "stopAuto() should disable auto pitch")
 
-    print(string.format("  Players detected: %s", table.concat(players, ", ")))
-    print("  Turret fire & ammo decrement: OK (64 -> 63)")
+    print("  UUID fusion, item filtering, entry classes, and native turret telemetry: OK")
     print("=== Scenario Test PASSED ===\n")
 end
 
 local function runProbeSmokeTest()
     print("=== [2/2] Running tools/probe.lua Smoke Test ===")
     local world = World.createDefaultScenario()
-    world:step(5.0) -- Advance so multiple players & entities are active
+    world:step(5.0)
 
-    local radar = MockRadar.new(world)
+    local monitor = MockRadar.new(world)
     local detector = MockPlayerDetector.new(world)
-    local turret, ammoBox = MockTurret.new({ initialAmmo = 64 })
+    local t = MockTurret.new({ initialAmmo = 64 })
 
     local mockDevices = {
-        radar_bearing_0 = { types = { "radar_bearing" }, api = radar },
-        player_detector_0 = { types = { "player_detector" }, api = detector },
-        turret_0 = { types = { "auto_yaw_controller" }, api = turret },
-        ["minecraft:chest_0"] = { types = { "minecraft:chest", "inventory" }, api = ammoBox },
+        ["create_radar:monitor_0"] = { types = { "create_radar:monitor" }, api = monitor },
+        ["player_detector_0"] = { types = { "player_detector" }, api = detector },
+        ["cbc_cannon_mount_0"] = { types = { "cbc_cannon_mount" }, api = t.mount },
+        ["createbigcannons:autocannon_ammo_container_0"] = {
+            types = { "createbigcannons:autocannon_ammo_container", "inventory" },
+            api = t.ammoBox,
+        },
+        ["create_radar:network_filterer_block_entity_0"] = {
+            types = { "create_radar:network_filterer_block_entity", "inventory" },
+            api = t.filterer,
+        },
+        ["create_radar:auto_yaw_controller_0"] = { types = { "create_radar:auto_yaw_controller" }, api = t.autoYaw },
+        ["create_radar:auto_pitch_controller_0"] = { types = { "create_radar:auto_pitch_controller" }, api = t.autoPitch },
     }
 
-    -- Temporarily shim global peripheral API so tools/probe.lua probes our mocks
     local origPeripheral = _G.peripheral
     _G.peripheral = {
         getNames = function()
@@ -148,7 +179,6 @@ local function runProbeSmokeTest()
     assertTrue(ok, "tools/probe.lua failed: " .. tostring(err))
     assertTrue(fs.exists("probe_dump.json"), "probe_dump.json was not created")
 
-    -- Clean up temporary probe_dump.json generated by smoke test
     fs.delete("probe_dump.json")
     print("=== Probe Smoke Test PASSED ===")
 end

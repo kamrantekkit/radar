@@ -7,8 +7,8 @@
 -- Roles: radar | turret | moc | probe
 -- After first install, run: update
 
-local DEFAULT_REPO = "YOUR_GITHUB_USER/YOUR_REPO"
-local DEFAULT_BRANCH = "main"
+local DEFAULT_REPO = "kamrantekkit/radar"
+local DEFAULT_BRANCH = "master"
 local CONFIG_PATH = ".install_config.json"
 
 local function loadConfig()
