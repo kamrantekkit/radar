@@ -8,7 +8,7 @@
 | :--- | :--- | :--- | :--- |
 | **Stage 0** | Hardware Discovery & CraftOS-PC Simulator | 🟢 Complete (4/4) | `probe_dump.json` verified; `docs/mods/` & CraftOS-PC `sim/` aligned to exact v5.1.3 schemas |
 | **Stage 1** | Shared Protocol, Config, Net & Zone Math (`common/`) | 🟢 Complete (3/3) | `protocol.lua`, `config.lua`, `math3d.lua`, `net.lua` built & verified in CraftOS-PC |
-| **Stage 2** | Radar Ingest, Site Grouping & Entry-Point Storage (`radar/`) | ⚪ Not Started (0/7) | Depends on Stage 1 (supports multi-radar groups & distant Ender-Modem outposts) |
+| **Stage 2** | Radar Ingest, Site Grouping & Entry-Point Storage (`radar/`) | 🟢 Complete (7/7) | `entry_store.lua`, `tracker.lua`, `startup.lua` built & verified in CraftOS-PC |
 | **Stage 3** | Native Turret Wrapper, Safety & Telemetry (`turret/`) | ⚪ Not Started (0/4) | Uses native Create: Radars targeting; scoped per `groupId` |
 | **Stage 4** | Main Operations Centre UI, 2D Map Camera & Entry Inspector (`moc/`) | ⚪ Not Started (0/5) | Group/single/ALL views, arrow pan/zoom, toggleable auto-jump, follow, entry inspector |
 | **Stage 5** | Optional Upgrades (Chat Box Toasts, Pocket Remote, Lockdown) | ⚪ Not Started (0/3) | Post-MVP |
@@ -53,18 +53,18 @@ Stage 0 hardware discovery is complete (`tools/probe_dump.json`). Remaining user
 
 ## Stage 2: Radar Ingest, Site Grouping & Entry-Point Detection (`radar/`)
 **Goal:** Modular sensor node supporting multiple grouped radars and distant outposts (Ground, Sky, Sonar) with exact UUID player fusion and persistent entry-point storage.
-- [ ] Poll `create_radar:monitor` peripheral at a steady tick rate (0.1–0.25s) with `pcall` safety.
-- [ ] Support **site/group identity:** configurable `groupId` (e.g., `"main_base"`, `"outpost_north"`), `radarId`, `radarLabel`, `radarType` (`GROUND` / `SKY` / `SONAR` / `OUTPOST`), `dimension`, and static `radarPos` coordinates.
-- [ ] Apply our own distance filter against `radarPos` and `maxRange` (works around known `getTracks()` out-of-range issues).
-- [ ] **Track Lifecycle & Hysteresis:** Maintain active tracks + a short `lostGraceSeconds` cache (3–5s) so brief sweep flickers don't spawn false new entries.
-- [ ] **Initial Entry-Point Storage & Teleport Classifier:**
+- [x] Poll `create_radar:monitor` peripheral at a steady tick rate (0.1–0.25s) with `pcall` safety.
+- [x] Support **site/group identity:** configurable `groupId` (e.g., `"main_base"`, `"outpost_north"`), `radarId`, `radarLabel`, `radarType` (`GROUND` / `SKY` / `SONAR` / `OUTPOST`), `dimension`, and static `radarPos` coordinates.
+- [x] Apply our own distance filter against `radarPos` and `maxRange` (works around known `getTracks()` out-of-range issues).
+- [x] **Track Lifecycle & Hysteresis:** Maintain active tracks + a short `lostGraceSeconds` cache (3–5s) so brief sweep flickers don't spawn false new entries.
+- [x] **Initial Entry-Point Storage & Teleport Classifier:**
   - Record `entryId`, `firstSeenPos`, `firstSeenTime`, and `radarId` on first appearance of a track ID and persist it to disk (`entry_history.json`, rolling history cap) so past entry points survive reboots and track departures.
   - Classify as **`PERIMETER`** if `dist >= maxRange - edgeBuffer`.
   - Classify as **`PORTAL`** if within a configured expected-entry zone.
   - Classify as **`TELEPORT`** if appearing well inside the perimeter (ender pearl, chorus, `/tp`, login, waystone) — flag as high-priority alert.
   - Emit `ENTRY_EVENT` immediately when a new entry is recorded so the MOC stores and indexes it for inspection.
-- [ ] **Player Identity Fusion (Exact UUID):** Pair `create_radar:monitor` tracks (`track.id`) with Advanced Peripherals `player_detector` (`getPlayerPos(name).uuid`, plus `health`/`maxHealth`) to attach exact Minecraft usernames, live HP, and evaluate the **Trusted Players** list; filter `ITEM` clutter by default.
-- [ ] Broadcast enriched `RADAR_FRAME` packets (over Wired and/or Ender Modems for distant outposts) to MOC and Turret nodes.
+- [x] **Player Identity Fusion (Exact UUID):** Pair `create_radar:monitor` tracks (`track.id`) with Advanced Peripherals `player_detector` (`getPlayerPos(name).uuid`, plus `health`/`maxHealth`) to attach exact Minecraft usernames, live HP, and evaluate the **Trusted Players** list; filter `ITEM` clutter by default.
+- [x] Broadcast enriched `RADAR_FRAME` packets (over Wired and/or Ender Modems for distant outposts) to MOC and Turret nodes.
 
 ---
 

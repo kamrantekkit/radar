@@ -55,7 +55,8 @@ Detailed API notes, 1.21 breaking changes, and verified in-game probe outputs li
 
 ---
 
-## Current Status (Stage 1 Complete → Ready for Stage 2)
-- **Completed (Stage 0):** Repo scaffolding, GitHub installer (`tools/install.lua` defaulting to `kamrantekkit/radar` on `master`, `manifest.json`), Stage 0 probe (`tools/probe.lua`), **verified in-game `probe_dump.json`**, updated mod docs (`docs/mods/`), and CraftOS-PC simulator (`sim/` + `tools/test.ps1`) aligned to exact `v5.1.3` peripheral types.
-- **Completed (Stage 1):** Built and unit-tested `common/protocol.lua`, `common/config.lua`, `common/math3d.lua`, and `common/net.lua` (including fail-safe `Watchdog`, entry-point classification, no-fire boxes/spheres, and friendly-fire guard) in CraftOS-PC (`sim/test_stage1.lua`); synced `manifest.json`.
-- **Next Up (Stage 2):** Build `radar/` Radar Ingest node (Create: Radars polling, exact UUID `player_detector` fusion, track hysteresis, persistent `entry_history.json` storage, and `RADAR_FRAME` / `ENTRY_EVENT` broadcasting).
+## Current Status (Stage 2 Complete → Ready for Stage 3)
+- **Completed (Stage 0):** Repo scaffolding, GitHub installer (`tools/install.lua` defaulting to `kamrantekkit/radar` on `master`, `manifest.json`), Stage 0 probe (`tools/probe.lua`), **verified in-game `probe_dump.json`**, updated mod docs (`docs/mods/`), and CraftOS-PC simulator (`sim/` + `tools/test.ps1`).
+- **Completed (Stage 1):** Built and unit-tested `common/protocol.lua` (with `groupId` site grouping), `common/config.lua`, `common/math3d.lua`, and `common/net.lua` (`Watchdog`) in CraftOS-PC (`sim/test_stage1.lua`).
+- **Completed (Stage 2):** Built and integration-tested `radar/entry_store.lua` (`entry_history.json` persistence), `radar/tracker.lua` (exact UUID `player_detector` fusion, live HP, `ITEM` filtering, dropout hysteresis, `PERIMETER`/`PORTAL`/`TELEPORT` classification), and `radar/startup.lua` (concurrent poll + `MOC_CMD` listener) in CraftOS-PC (`sim/test_stage2.lua`); synced `manifest.json`.
+- **Next Up (Stage 3):** Build `turret/` native turret wrapper (per-`groupId` radar subscription, ROE filter-slot swapping via `create_radar:network_filterer_block_entity`, redstone/`stopAuto` safety interlocks & kill-switch, and `cbc_cannon_mount` + `autocannon_ammo_container` telemetry).
