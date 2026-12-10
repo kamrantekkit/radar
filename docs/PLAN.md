@@ -6,7 +6,7 @@
 
 | Stage | Focus | Status | Notes |
 | :--- | :--- | :--- | :--- |
-| **Stage 0** | Hardware Discovery & CraftOS-PC Simulator | 🟡 In Progress (3/4) | Repo, installer, probe & CraftOS-PC sim verified; awaiting in-game `probe_dump.json` |
+| **Stage 0** | Hardware Discovery & CraftOS-PC Simulator | 🟢 Complete (4/4) | `probe_dump.json` verified; `docs/mods/` & CraftOS-PC `sim/` aligned to exact v5.1.3 schemas |
 | **Stage 1** | Shared Protocol, Config, Net & Zone Math (`common/`) | ⚪ Not Started (0/3) | Ready to start anytime (hardware-independent) |
 | **Stage 2** | Radar Ingest, Entry-Point Storage & Teleport Detection (`radar/`) | ⚪ Not Started (0/6) | Depends on Stage 1 (+ Stage 0 probe for real Create: Radars fields) |
 | **Stage 3** | Turret Automation, Safety & Telemetry (`turret/`) | ⚪ Not Started (0/4) | Uses native Create: Radars targeting; depends on Stage 0 probe & Stage 1 |
@@ -15,23 +15,17 @@
 
 ---
 
-## What Is Required From You (Before Stage 1 Coding)
+## Open Configuration Details (Can Be Set Anytime in Stage 1–4)
 
-To lock in exact APIs, math, and UI layout without guesswork, we need:
+Stage 0 hardware discovery is complete (`tools/probe_dump.json`). Remaining user preferences to confirm as we build:
 
-1. **Stage 0 Hardware Probe (`probe_dump.json`)**
-   - Push this repo to GitHub (or copy `tools/probe.lua` into your world).
-   - Run `probe.lua` on your **Radar computer** (with Create: Radars + `player_detector` attached) and your **Turret computer** (with weapon controllers + ammo containers attached).
-   - Paste the resulting `probe_dump.json` into `docs/mods/create-radars-5.1.3.md` (or share it in chat).
-2. **Weapon / Turret Setup Details**
-   - Confirm how your Create: Radars native weapon network is wired (Radar Monitor, Network Filterer / Data Link, Auto Yaw/Pitch/Fire Controllers, and ammo containers) — **native Create: Radars handles continuous aiming, tracking, and ballistics**, while CC handles target handoff/automation, safety interlocks, and ammo/status telemetry.
-3. **Rules of Engagement (ROE)**
-   - Target **only untrusted players**, or also hostile mobs / Create contraptions / Valkyrien Skies ships?
-   - Initial list of trusted player usernames (we'll also make this editable live from the MOC).
-4. **MOC & Network Layout**
-   - How many monitors at the MOC (single large screen vs. 2–3 dedicated screens) and approximate block dimensions?
-   - Networking: **Wired Modems** (base LAN), **Ender Modems** (wireless/long-range), or both?
-5. **Known Entry Zones (Optional)**
+1. **Rules of Engagement (ROE) & Trusted List**
+   - Initial trusted player usernames (e.g., `kamrantekkit`, plus teammates — editable live on the MOC).
+   - Default filter behavior for `ITEM` drops (filtered out by default on MOC, toggleable) and whether `ANIMAL` / `CONTRAPTION` should be shown or muted.
+2. **MOC & Network Layout**
+   - Number and approximate block dimensions of MOC monitors (single large screen vs. 2–3 dedicated screens).
+   - Networking: **Wired Modems** (base LAN), **Ender Modems** (wireless/long-range), or both.
+3. **Known Entry Zones (Optional)**
    - Coordinates of any expected interior entry points (e.g., Nether portal, Waystone, spawn/bed room) so the radar distinguishes `PORTAL` from `UNKNOWN TELEPORT`.
 
 ---
@@ -41,7 +35,7 @@ To lock in exact APIs, math, and UI layout without guesswork, we need:
 - [x] Initialize Git repo, folder scaffold, `.luarc.json`, and `docs/`.
 - [x] Create GitHub manifest installer (`tools/install.lua`, `manifest.json`) and hardware probe (`tools/probe.lua`).
 - [x] Build `sim/` mock peripherals & CraftOS-PC headless test runner (`tools/test.ps1` → `sim/run_sim.lua`) to simulate walking intruders, portal entries, interior teleports, sweep dropouts, and turret fire/ammo locally.
-- [ ] Run `tools/probe.lua` in-game on Radar and Turret computers and record `probe_dump.json` outputs in `docs/mods/` (then align `sim/mock_radar.lua` & `sim/mock_turret.lua` to any real `v5.1.3` field differences).
+- [x] Run `tools/probe.lua` in-game on Radar and Turret peripherals, record verified APIs in `docs/mods/`, and align `sim/` mocks to exact `v5.1.3` schemas (`create_radar:monitor`, `cbc_cannon_mount`, `createbigcannons:autocannon_ammo_container`, `create_radar:network_filterer_block_entity`, `player_detector` UUID/HP).
 
 ---
 
@@ -68,20 +62,19 @@ To lock in exact APIs, math, and UI layout without guesswork, we need:
   - Classify as **`PORTAL`** if within a configured expected-entry zone.
   - Classify as **`TELEPORT`** if appearing well inside the perimeter (ender pearl, chorus, `/tp`, login, waystone) — flag as high-priority alert.
   - Emit `ENTRY_EVENT` immediately when a new entry is recorded so the MOC stores and indexes it for inspection.
-- [ ] **Player Identity Fusion:** Pair Create: Radars tracks with Advanced Peripherals `player_detector` (`getPlayersInRange` + `getPlayerPos`) to attach exact Minecraft usernames and evaluate the **Trusted Players** list.
+- [ ] **Player Identity Fusion (Exact UUID):** Pair `create_radar:monitor` tracks (`track.id`) with Advanced Peripherals `player_detector` (`getPlayerPos(name).uuid`, plus `health`/`maxHealth`) to attach exact Minecraft usernames, live HP, and evaluate the **Trusted Players** list; filter `ITEM` clutter by default.
 - [ ] Broadcast enriched `RADAR_FRAME` packets to MOC and Turret nodes.
 
 ---
 
-## Stage 3: Turret Automation, Safety & Telemetry (`turret/`)
-**Goal:** High-level target automation, safety interlocks, and ammo/weapon telemetry while **Create: Radars handles native aiming, tracking, and ballistics**.
+## Stage 3: Native Turret Wrapper, Safety & Telemetry (`turret/`)
+**Goal:** Purely native **Create: Radars** aiming, tracking, and ballistics wrapped with CC safety interlocks, ROE filter control, and weapon/ammo telemetry.
 - [ ] Support 1 computer per weapon battery/turret (or 1 Fire Control computer managing multiple networked turrets).
-- [ ] **Native Target Handoff & Automation:** Select the highest-priority untrusted target (`Interior Teleport Intruder` > `Closest Untrusted Player` > `Other Hostiles` per ROE mode) and hand it off to Create: Radars' native weapon/network controller (plus redstone fire-enable control as needed).
+- [ ] **Native Targeting Wrapper & ROE Control:** Let Create: Radars' native weapon network handle continuous targeting; wrap it with CC ROE mode switching (swapping pre-configured Create filter items in/out of `create_radar:network_filterer_block_entity` slots `1..3` + `create_radar:auto_pitch_controller.stopAuto()` / redstone Fire Controller inhibit).
 - [ ] **Safety Interlocks:**
-  - **Trusted Whitelist:** Never designate or enable fire on trusted players.
-  - **Friendly-Fire / No-Fire Guard:** Hold/inhibit fire if a trusted player is near the target or if the target is inside a configured no-fire zone.
-  - **Watchdog & Physical Kill-Switch:** Auto `HOLD_FIRE` / clear target if radar heartbeat times out (>2s) or if physical redstone kill-switch (`redstone_relay` / local input) is active.
-- [ ] **Ammo & Weapon Telemetry:** Poll connected ammo containers (`inventory.list()` / `block_reader`) and weapon controller state, broadcasting `TURRET_STATUS` heartbeats to the MOC.
+  - **Trusted Whitelist & Friendly-Fire / No-Fire Guard:** Hold/inhibit fire via redstone (`redstone_relay`) or `stopAuto()` if a trusted player is in danger or if Master Safe is active.
+  - **Watchdog & Physical Kill-Switch:** Auto `HOLD_FIRE` if radar heartbeat times out (>2s) or if physical redstone kill-switch (`redstone_relay` / local input) is active.
+- [ ] **Ammo & Weapon Telemetry:** Auto-discover turret world coords (`cbc_cannon_mount.getX/Y/Z()`), live yaw/pitch/running state (`getYaw/getPitch/isRunning`), and live ammo counts (`createbigcannons:autocannon_ammo_container.list()`), broadcasting `TURRET_STATUS` heartbeats to the MOC.
 
 ---
 

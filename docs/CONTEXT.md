@@ -54,6 +54,6 @@ Detailed API notes, 1.21 breaking changes, and verified in-game probe outputs li
 
 ---
 
-## Current Status (Stage 0)
-- **Completed:** Repo scaffolding, GitHub installer (`tools/install.lua`, `manifest.json`), Stage 0 probe (`tools/probe.lua`), mod integration docs (`docs/mods/`), and the CraftOS-PC local simulator (`sim/world.lua`, `sim/mock_radar.lua`, `sim/mock_player_detector.lua`, `sim/mock_turret.lua`, `sim/run_sim.lua`) verified via `tools/test.ps1`.
-- **Pending:** In-game `probe_dump.json` capture from Radar & Turret computers (to lock exact Create: Radars `v5.1.3` peripheral methods/fields) and user confirmation of turret weapon blocks, ROE, MOC monitor layout, and modem setup.
+## Current Status (Stage 0 Complete → Ready for Stage 1)
+- **Completed (Stage 0):** Repo scaffolding, GitHub installer (`tools/install.lua` defaulting to `kamrantekkit/radar` on `master`, `manifest.json`), Stage 0 probe (`tools/probe.lua`), **verified in-game `probe_dump.json`**, updated mod docs (`docs/mods/`), and CraftOS-PC simulator (`sim/` + `tools/test.ps1`) aligned to exact `v5.1.3` peripheral types (`create_radar:monitor`, `cbc_cannon_mount`, `createbigcannons:autocannon_ammo_container`, `create_radar:network_filterer_block_entity`, `player_detector` UUID/HP, `chat_box` Toasts).
+- **Next Up (Stage 1):** Build `common/` shared libraries (`protocol.lua`, `config.lua`, `net.lua`, `math3d.lua`) and verify them in CraftOS-PC.

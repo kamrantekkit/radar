@@ -1,4 +1,4 @@
-# AGENTS.md — Project Guide for AI Assistants
+?# AGENTS.md — Project Guide for AI Assistants
 
 This repository contains a multi-computer **Radar Surveillance, Intrusion/Teleport Detection, and Automated Turret Defense System** built for **Minecraft 1.21** using **CC: Tweaked**, **Create: Radars v5.1.3**, and **Advanced Peripherals**.
 
@@ -68,8 +68,7 @@ radar/
 ---
 
 ## 5. Current Project Status & What Is Required Next
-See `docs/PLAN.md` and `docs/CONTEXT.md` for full status. Currently finishing **Stage 0 (Discovery)**:
-- **Completed locally:** Git scaffold, GitHub installer (`tools/install.lua`), Stage 0 probe (`tools/probe.lua`), and CraftOS-PC simulator (`sim/` + `tools/test.ps1`, verified passing).
-- **Required from user:**
-  1. Push repo to GitHub and run `tools/probe.lua` on in-game Radar & Turret computers to capture `probe_dump.json`.
-  2. Confirm weapon/turret block setup, rules of engagement (players only vs. mobs/contraptions), MOC monitor count/size, and modem layout (Wired vs. Ender).
+See `docs/PLAN.md` and `docs/CONTEXT.md` for full status. **Stage 0 (Discovery) is Complete**:
+- **Verified in-game (`probe_dump.json`):** `create_radar:monitor` (`getTracks` with UUID `id`, UPPERCASE `category`, `scannedTime`), `create_radar:network_filterer_block_entity` (`inventory`, size 3), `create_radar:auto_yaw_controller`, `create_radar:auto_pitch_controller` (`stopAuto`), `cbc_cannon_mount` (`getX/Y/Z`, `getYaw/Pitch`, `isRunning`), `createbigcannons:autocannon_ammo_container` (`inventory`, size 2), `player_detector` (returns exact `uuid` + `health`/`maxHealth`), `chat_box` (supports Toast popups), `block_reader`.
+- **Architecture Locked:** Purely native Create: Radars turret targeting wrapped with CC safety/ROE/telemetry.
+- **Next Up:** **Stage 1** — Shared `common/` protocol, config, networking, and 3D zone math tested in CraftOS-PC.
