@@ -40,6 +40,11 @@
         { "src": "common/config.lua", "dst": "common/config.lua" },
         { "src": "common/math3d.lua", "dst": "common/math3d.lua" },
         { "src": "common/net.lua", "dst": "common/net.lua" },
+        { "src": "moc/ui_util.lua", "dst": "moc/ui_util.lua" },
+        { "src": "moc/state.lua", "dst": "moc/state.lua" },
+        { "src": "moc/view_radar.lua", "dst": "moc/view_radar.lua" },
+        { "src": "moc/view_contacts.lua", "dst": "moc/view_contacts.lua" },
+        { "src": "moc/view_weapons.lua", "dst": "moc/view_weapons.lua" },
         { "src": "moc/startup.lua", "dst": "startup.lua" },
         { "src": "tools/probe.lua", "dst": "tools/probe.lua" }
       ]

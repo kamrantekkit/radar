@@ -153,6 +153,8 @@ local function main()
                             if state.roe == Protocol.ROE_MODE.SAFE then
                                 hw:applyFireControl(false)
                             end
+                        elseif d.cmd == Protocol.CMD.LOCK_TARGET then
+                            state.selectedTrackId = d.args.trackId -- nil clears manual priority lock
                         end
                         cfg.armed = state.armed
                         cfg.roe = state.roe
