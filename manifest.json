@@ -11,14 +11,20 @@
       "description": "Radar Ingest & Entry-Point Detection node",
       "files": [
         { "src": "common/protocol.lua", "dst": "common/protocol.lua" },
+        { "src": "common/config.lua", "dst": "common/config.lua" },
+        { "src": "common/math3d.lua", "dst": "common/math3d.lua" },
+        { "src": "common/net.lua", "dst": "common/net.lua" },
         { "src": "radar/startup.lua", "dst": "startup.lua" },
         { "src": "tools/probe.lua", "dst": "tools/probe.lua" }
       ]
     },
     "turret": {
-      "description": "Turret Controller & Fire Control node",
+      "description": "Turret Wrapper, Safety Interlocks & Telemetry node",
       "files": [
         { "src": "common/protocol.lua", "dst": "common/protocol.lua" },
+        { "src": "common/config.lua", "dst": "common/config.lua" },
+        { "src": "common/math3d.lua", "dst": "common/math3d.lua" },
+        { "src": "common/net.lua", "dst": "common/net.lua" },
         { "src": "turret/startup.lua", "dst": "startup.lua" },
         { "src": "tools/probe.lua", "dst": "tools/probe.lua" }
       ]
@@ -27,6 +33,9 @@
       "description": "Main Operations Centre (MOC) console & radar display",
       "files": [
         { "src": "common/protocol.lua", "dst": "common/protocol.lua" },
+        { "src": "common/config.lua", "dst": "common/config.lua" },
+        { "src": "common/math3d.lua", "dst": "common/math3d.lua" },
+        { "src": "common/net.lua", "dst": "common/net.lua" },
         { "src": "moc/startup.lua", "dst": "startup.lua" },
         { "src": "tools/probe.lua", "dst": "tools/probe.lua" }
       ]
