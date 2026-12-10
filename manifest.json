@@ -14,6 +14,8 @@
         { "src": "common/config.lua", "dst": "common/config.lua" },
         { "src": "common/math3d.lua", "dst": "common/math3d.lua" },
         { "src": "common/net.lua", "dst": "common/net.lua" },
+        { "src": "radar/entry_store.lua", "dst": "radar/entry_store.lua" },
+        { "src": "radar/tracker.lua", "dst": "radar/tracker.lua" },
         { "src": "radar/startup.lua", "dst": "startup.lua" },
         { "src": "tools/probe.lua", "dst": "tools/probe.lua" }
       ]
