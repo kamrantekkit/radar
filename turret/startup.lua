@@ -13,6 +13,7 @@ local Hardware = require("turret.hardware")
 local CONFIG_PATH = "turret_config.json"
 
 local DEFAULT_CONFIG = {
+    netKey = "", -- optional local override (blank = use .net_secret.json)
     groupId = "main_base",
     turretId = nil, -- defaults to "turret_<computerId>"
     label = "Turret Battery 1",
@@ -88,6 +89,7 @@ local function main()
     end
 
     local modems = Net.openAllModems()
+    Net.configureSecret(cfg.netKey)
     local hw = Hardware.new(cfg)
     local radarWatchdog = Net.Watchdog.new(cfg.watchdogMs or 2000)
 

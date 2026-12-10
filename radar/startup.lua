@@ -12,6 +12,7 @@ local Tracker = require("radar.tracker")
 local CONFIG_PATH = "radar_config.json"
 
 local DEFAULT_CONFIG = {
+    netKey = "", -- optional local override (blank = use .net_secret.json)
     groupId = "main_base",
     radarId = "radar_main",
     radarLabel = "Main Radar",
@@ -93,6 +94,7 @@ end
 
 local function main()
     local cfg = Config.loadOrCreate(CONFIG_PATH, DEFAULT_CONFIG)
+    Net.configureSecret(cfg.netKey)
     local modems = Net.openAllModems()
     local store = EntryStore.new({ path = "entry_history.json", maxEntries = cfg.maxHistory })
     local tracker = Tracker.new(cfg, store)

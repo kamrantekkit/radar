@@ -19,6 +19,7 @@ local ViewWeapons = require("moc.view_weapons")
 local CONFIG_PATH = "moc_config.json"
 
 local DEFAULT_CONFIG = {
+    netKey = "", -- optional local override (blank = use .net_secret.json)
     monitors = {
         radar = nil,
         contacts = nil,
@@ -225,6 +226,7 @@ local function main(...)
     end
 
     local modems = Net.openAllModems()
+    Net.configureSecret(cfg.netKey)
     local state = MocState.new({
         autoJump = cfg.autoJump,
         radarTimeoutMs = cfg.radarTimeoutMs,

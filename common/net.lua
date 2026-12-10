@@ -1,11 +1,18 @@
 -- common/net.lua
--- Rednet wrapper with modem auto-discovery, sequence numbering, and heartbeat watchdog.
+-- Rednet wrapper with modem auto-discovery, sequence numbering, heartbeat watchdog,
+-- and optional pure-Lua 5.2 keyed packet authentication + replay protection.
 
 local Protocol = require("common.protocol")
+local Config = require("common.config")
 
 local M = {}
 
+M.SECRET_PATH = ".net_secret.json"
+M.MAX_PACKET_AGE_MS = 15000
+
 local seqCounter = 0
+local activeSecret = nil
+local seenNonces = {} -- key -> timestampMs (for replay protection)
 
 local function nextSeq()
     seqCounter = seqCounter + 1
@@ -17,6 +24,142 @@ local function nowMs()
         return os.epoch("utc")
     end
     return 0
+end
+
+--- Deterministic canonical serialization so table key order never breaks MAC verification.
+local function canonicalize(val)
+    local t = type(val)
+    if t == "nil" then
+        return "nil"
+    elseif t == "boolean" or t == "number" then
+        return tostring(val)
+    elseif t == "string" then
+        return string.format("%q", val)
+    elseif t == "table" then
+        local keys = {}
+        for k in pairs(val) do
+            table.insert(keys, k)
+        end
+        table.sort(keys, function(a, b)
+            return tostring(a) < tostring(b)
+        end)
+        local parts = {}
+        for _, k in ipairs(keys) do
+            table.insert(parts, tostring(k) .. "=" .. canonicalize(val[k]))
+        end
+        return "{" .. table.concat(parts, ",") .. "}"
+    end
+    return tostring(val)
+end
+
+--- Pure Lua 5.2 (bit32) 64-bit keyed mixing hash (2x32-bit lanes, inner+outer pass).
+local function mix32(str, seedA, seedB)
+    local h1 = seedA
+    local h2 = seedB
+    for i = 1, #str do
+        local b = string.byte(str, i)
+        h1 = bit32.bxor(h1, b)
+        h1 = (h1 * 16777619) % 4294967296
+        h1 = bit32.lrotate(h1, 7)
+
+        h2 = bit32.bxor(h2, bit32.bxor(b, bit32.band(i, 255)))
+        h2 = (h2 * 2246822519) % 4294967296
+        h2 = bit32.rrotate(h2, 11)
+
+        h1 = bit32.bxor(h1, bit32.rshift(h2, 13))
+    end
+    return string.format("%08x%08x", h1, h2)
+end
+
+function M.computeMac(secret, pkt)
+    local payload = table.concat({
+        tostring(pkt.v or ""),
+        tostring(pkt.type or ""),
+        tostring(pkt.seq or ""),
+        tostring(pkt.ts or ""),
+        tostring(pkt.senderId or ""),
+        canonicalize(pkt.data),
+    }, "|")
+    local inner = mix32(secret .. "::inner::" .. payload, 0x811C9DC5, 0x9E3779B9)
+    return mix32(secret .. "::outer::" .. inner, 0x243F6A88, 0x85A308D3)
+end
+
+--- Set the active shared network password in memory (nil or "" disables auth).
+function M.setSecret(secret)
+    if type(secret) == "string" and secret ~= "" then
+        activeSecret = secret
+    else
+        activeSecret = nil
+    end
+    seenNonces = {}
+end
+
+function M.getSecret()
+    return activeSecret
+end
+
+--- Load secret from explicit local config `cfgKey` (takes priority) or `.net_secret.json`.
+function M.configureSecret(cfgKey, secretPath)
+    if type(cfgKey) == "string" and cfgKey ~= "" then
+        M.setSecret(cfgKey)
+        return true, "config"
+    end
+    local path = secretPath or M.SECRET_PATH
+    local data, existed = Config.load(path, { netKey = "" })
+    if existed and type(data.netKey) == "string" and data.netKey ~= "" then
+        M.setSecret(data.netKey)
+        return true, "secret_file"
+    end
+    M.setSecret(nil)
+    return false, "none"
+end
+
+--- Sign an outgoing packet if a network password is configured.
+function M.sign(pkt)
+    if activeSecret then
+        pkt.auth = M.computeMac(activeSecret, pkt)
+    end
+    return pkt
+end
+
+local function pruneNonces(currentMs)
+    local cutoff = currentMs - (M.MAX_PACKET_AGE_MS * 2)
+    for k, ts in pairs(seenNonces) do
+        if ts < cutoff then
+            seenNonces[k] = nil
+        end
+    end
+end
+
+--- Verify an incoming packet's MAC signature, freshness, and replay protection.
+--- Returns (ok, errReason).
+function M.verify(pkt, currentMs)
+    if not activeSecret then
+        return true, nil
+    end
+    if type(pkt) ~= "table" or type(pkt.auth) ~= "string" then
+        return false, "missing auth signature"
+    end
+    local expected = M.computeMac(activeSecret, pkt)
+    if pkt.auth ~= expected then
+        return false, "invalid auth signature"
+    end
+
+    local now = currentMs or nowMs()
+    local pktTs = tonumber(pkt.ts) or 0
+    if now > 0 and pktTs > 0 then
+        if math.abs(now - pktTs) > M.MAX_PACKET_AGE_MS then
+            return false, "stale packet timestamp"
+        end
+    end
+
+    local nonceKey = tostring(pkt.senderId) .. ":" .. tostring(pktTs) .. ":" .. tostring(pkt.seq)
+    if seenNonces[nonceKey] then
+        return false, "replayed packet"
+    end
+    seenNonces[nonceKey] = now
+    pruneNonces(now)
+    return true, nil
 end
 
 --- Open all attached modems (wired and wireless/ender) for rednet.
@@ -39,29 +182,31 @@ function M.openAllModems()
     return opened
 end
 
---- Broadcast a protocol packet over rednet.
+--- Broadcast a protocol packet over rednet (auto-signed if netKey is set).
 function M.broadcast(pkt)
     if type(pkt) ~= "table" then
         return false, "packet must be a table"
     end
     pkt.seq = nextSeq()
     pkt.ts = pkt.ts or nowMs()
+    M.sign(pkt)
     local ok, err = pcall(rednet.broadcast, pkt, Protocol.PROTOCOL)
     return ok, err
 end
 
---- Send a protocol packet to a specific computer ID.
+--- Send a protocol packet to a specific computer ID (auto-signed if netKey is set).
 function M.send(targetId, pkt)
     if type(pkt) ~= "table" then
         return false, "packet must be a table"
     end
     pkt.seq = nextSeq()
     pkt.ts = pkt.ts or nowMs()
+    M.sign(pkt)
     local ok, err = pcall(rednet.send, targetId, pkt, Protocol.PROTOCOL)
     return ok, err
 end
 
---- Receive and validate the next protocol packet (returns senderId, pkt or nil).
+--- Receive, validate, and authenticate the next protocol packet (returns senderId, pkt or nil).
 function M.receive(timeout)
     local senderId, msg = rednet.receive(Protocol.PROTOCOL, timeout)
     if not senderId then
@@ -69,6 +214,10 @@ function M.receive(timeout)
     end
     local ok = Protocol.validate(msg)
     if not ok then
+        return nil, nil
+    end
+    local authOk = M.verify(msg)
+    if not authOk then
         return nil, nil
     end
     return senderId, msg

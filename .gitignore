@@ -6,6 +6,7 @@ Thumbs.db
 
 # Local secrets / overrides / runtime logs
 *.local.json
+.net_secret.json
 config.local.lua
 logs/
 probe_dump*.json

@@ -10,6 +10,7 @@
 local DEFAULT_REPO = "kamrantekkit/radar"
 local DEFAULT_BRANCH = "master"
 local CONFIG_PATH = ".install_config.json"
+local SECRET_PATH = ".net_secret.json"
 
 local function loadConfig()
     if not fs.exists(CONFIG_PATH) then
@@ -50,6 +51,9 @@ local function parseArgs(args, saved)
             i = i + 2
         elseif a == "--branch" and args[i + 1] then
             cfg.branch = args[i + 1]
+            i = i + 2
+        elseif a == "--key" and args[i + 1] then
+            cfg.netKey = args[i + 1]
             i = i + 2
         elseif not a:match("^%-%-") and not cfg.role then
             cfg.role = a
@@ -172,7 +176,24 @@ local function main(...)
         okCount = okCount + 1
     end
 
-    saveConfig(cfg)
+    saveConfig({ role = cfg.role, repo = cfg.repo, branch = cfg.branch })
+
+    -- Configure local network password (.net_secret.json) if passed via --key or on first install
+    if cfg.role ~= "probe" then
+        if cfg.netKey then
+            writeFile(SECRET_PATH, textutils.serialiseJSON({ netKey = cfg.netKey }))
+            print("Saved network password to " .. SECRET_PATH)
+        elseif not fs.exists(SECRET_PATH) then
+            write("Network password (Enter to skip): ")
+            local entered = read("*")
+            if entered and entered ~= "" then
+                writeFile(SECRET_PATH, textutils.serialiseJSON({ netKey = entered }))
+                print("Saved network password to " .. SECRET_PATH)
+            else
+                print("Skipped network password (can set 'netKey' in local config anytime).")
+            end
+        end
+    end
 
     -- Create convenient root `update.lua` shortcut
     local updateStub = 'shell.run("tools/install.lua", ...)\n'
@@ -180,6 +201,9 @@ local function main(...)
 
     print(string.format("Done! Installed %d files for role '%s'.", okCount, cfg.role))
     print("Run 'update' anytime to pull the latest version.")
+    if cfg.role ~= "probe" then
+        print("Type 'reboot' to launch startup.lua automatically.")
+    end
 end
 
 main(...)
