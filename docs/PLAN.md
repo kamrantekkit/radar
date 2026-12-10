@@ -7,7 +7,7 @@
 | Stage | Focus | Status | Notes |
 | :--- | :--- | :--- | :--- |
 | **Stage 0** | Hardware Discovery & CraftOS-PC Simulator | 🟢 Complete (4/4) | `probe_dump.json` verified; `docs/mods/` & CraftOS-PC `sim/` aligned to exact v5.1.3 schemas |
-| **Stage 1** | Shared Protocol, Config, Net & Zone Math (`common/`) | ⚪ Not Started (0/3) | Ready to start anytime (hardware-independent) |
+| **Stage 1** | Shared Protocol, Config, Net & Zone Math (`common/`) | 🟢 Complete (3/3) | `protocol.lua`, `config.lua`, `math3d.lua`, `net.lua` built & verified in CraftOS-PC |
 | **Stage 2** | Radar Ingest, Entry-Point Storage & Teleport Detection (`radar/`) | ⚪ Not Started (0/6) | Depends on Stage 1 (+ Stage 0 probe for real Create: Radars fields) |
 | **Stage 3** | Turret Automation, Safety & Telemetry (`turret/`) | ⚪ Not Started (0/4) | Uses native Create: Radars targeting; depends on Stage 0 probe & Stage 1 |
 | **Stage 4** | Main Operations Centre UI & Entry-Point Inspector (`moc/`) | ⚪ Not Started (0/4) | Depends on Stages 1–2 (can test in CraftOS-PC `sim/`) |
@@ -41,13 +41,13 @@ Stage 0 hardware discovery is complete (`tools/probe_dump.json`). Remaining user
 
 ## Stage 1: Shared Network Protocol & Core Libraries (`common/`)
 **Goal:** Establish a reliable, versioned messaging backbone between all computers.
-- [ ] Finalize `common/protocol.lua` packet schemas:
+- [x] Finalize `common/protocol.lua` packet schemas:
   - `RADAR_FRAME`: normalized tracks (`id`, `name`, `category`, `pos`, `vel`, `dist`, `trusted`, `firstSeenPos`, `firstSeenTime`, `entryClass`, `entryId`).
   - `ENTRY_EVENT`: discrete stored entry-point record (`entryId`, `trackId`, `name`, `category`, `pos`, `time`, `entryClass`, `trusted`) so historical entries persist even after contacts leave.
   - `TURRET_STATUS`: per-turret heartbeat (`id`, `pos`, `state`, `yaw`, `pitch`, `targetId`, `ammoCount`, `ammoMax`, `online`).
   - `MOC_CMD`: operator commands (`SET_ROE`, `MASTER_ARM`, `TRUST_ADD`, `TRUST_REMOVE`, `LOCK_TARGET`, `CLEAR_ENTRIES`, `EMERGENCY_STOP`).
-- [ ] Build `common/config.lua` (JSON config loader/saver with defaults) and `common/net.lua` (auto-open wired/ender modems, send/broadcast helpers, heartbeat watchdog).
-- [ ] Build `common/math3d.lua` (3D distance, perimeter/portal/teleport zone geometry, and no-fire/friendly-fire proximity checks).
+- [x] Build `common/config.lua` (JSON config loader/saver with defaults) and `common/net.lua` (auto-open wired/ender modems, send/broadcast helpers, heartbeat watchdog).
+- [x] Build `common/math3d.lua` (3D distance, perimeter/portal/teleport zone geometry, and no-fire/friendly-fire proximity checks).
 
 ---
 

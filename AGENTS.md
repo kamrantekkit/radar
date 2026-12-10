@@ -68,7 +68,8 @@ radar/
 ---
 
 ## 5. Current Project Status & What Is Required Next
-See `docs/PLAN.md` and `docs/CONTEXT.md` for full status. **Stage 0 (Discovery) is Complete**:
+See `docs/PLAN.md` and `docs/CONTEXT.md` for full status. **Stage 0 & Stage 1 are Complete**:
 - **Verified in-game (`probe_dump.json`):** `create_radar:monitor` (`getTracks` with UUID `id`, UPPERCASE `category`, `scannedTime`), `create_radar:network_filterer_block_entity` (`inventory`, size 3), `create_radar:auto_yaw_controller`, `create_radar:auto_pitch_controller` (`stopAuto`), `cbc_cannon_mount` (`getX/Y/Z`, `getYaw/Pitch`, `isRunning`), `createbigcannons:autocannon_ammo_container` (`inventory`, size 2), `player_detector` (returns exact `uuid` + `health`/`maxHealth`), `chat_box` (supports Toast popups), `block_reader`.
 - **Architecture Locked:** Purely native Create: Radars turret targeting wrapped with CC safety/ROE/telemetry.
-- **Next Up:** **Stage 1** — Shared `common/` protocol, config, networking, and 3D zone math tested in CraftOS-PC.
+- **Shared Core (`common/`):** `protocol.lua`, `config.lua`, `math3d.lua`, and `net.lua` verified passing in CraftOS-PC (`sim/test_stage1.lua`).
+- **Next Up:** **Stage 2** — Radar Ingest node (`radar/`) with exact UUID player fusion, hysteresis, persistent entry-point storage (`entry_history.json`), and `RADAR_FRAME`/`ENTRY_EVENT` broadcasting.
