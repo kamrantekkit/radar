@@ -9,7 +9,7 @@
 | **Stage 0** | Hardware Discovery & CraftOS-PC Simulator | 🟢 Complete (4/4) | `probe_dump.json` verified; `docs/mods/` & CraftOS-PC `sim/` aligned to exact v5.1.3 schemas |
 | **Stage 1** | Shared Protocol, Config, Net & Zone Math (`common/`) | 🟢 Complete (3/3) | `protocol.lua`, `config.lua`, `math3d.lua`, `net.lua` built & verified in CraftOS-PC |
 | **Stage 2** | Radar Ingest, Site Grouping & Entry-Point Storage (`radar/`) | 🟢 Complete (7/7) | `entry_store.lua`, `tracker.lua`, `startup.lua` built & verified in CraftOS-PC |
-| **Stage 3** | Native Turret Wrapper, Safety & Telemetry (`turret/`) | ⚪ Not Started (0/4) | Uses native Create: Radars targeting; scoped per `groupId` |
+| **Stage 3** | Native Turret Wrapper, Safety & Telemetry (`turret/`) | 🟢 Complete (4/4) | `safety.lua`, `hardware.lua`, `startup.lua` built & verified in CraftOS-PC |
 | **Stage 4** | Main Operations Centre UI, 2D Map Camera & Entry Inspector (`moc/`) | ⚪ Not Started (0/5) | Group/single/ALL views, arrow pan/zoom, toggleable auto-jump, follow, entry inspector |
 | **Stage 5** | Optional Upgrades (Chat Box Toasts, Pocket Remote, Lockdown) | ⚪ Not Started (0/3) | Post-MVP |
 
@@ -70,12 +70,12 @@ Stage 0 hardware discovery is complete (`tools/probe_dump.json`). Remaining user
 
 ## Stage 3: Native Turret Wrapper, Safety & Telemetry (`turret/`)
 **Goal:** Purely native **Create: Radars** aiming, tracking, and ballistics wrapped with CC safety interlocks, ROE filter control, and weapon/ammo telemetry.
-- [ ] Support 1 computer per weapon battery/turret (or 1 Fire Control computer managing multiple networked turrets).
-- [ ] **Native Targeting Wrapper & ROE Control:** Let Create: Radars' native weapon network handle continuous targeting; wrap it with CC ROE mode switching (swapping pre-configured Create filter items in/out of `create_radar:network_filterer_block_entity` slots `1..3` + `create_radar:auto_pitch_controller.stopAuto()` / redstone Fire Controller inhibit).
-- [ ] **Safety Interlocks:**
+- [x] Support 1 computer per weapon battery/turret (or 1 Fire Control computer managing multiple networked turrets).
+- [x] **Native Targeting Wrapper & ROE Control:** Let Create: Radars' native weapon network handle continuous targeting; wrap it with CC ROE mode switching (swapping pre-configured Create filter items in/out of `create_radar:network_filterer_block_entity` slots `1..3` + `create_radar:auto_pitch_controller.stopAuto()` / redstone Fire Controller inhibit).
+- [x] **Safety Interlocks:**
   - **Trusted Whitelist & Friendly-Fire / No-Fire Guard:** Hold/inhibit fire via redstone (`redstone_relay`) or `stopAuto()` if a trusted player is in danger or if Master Safe is active.
   - **Watchdog & Physical Kill-Switch:** Auto `HOLD_FIRE` if radar heartbeat times out (>2s) or if physical redstone kill-switch (`redstone_relay` / local input) is active.
-- [ ] **Ammo & Weapon Telemetry:** Auto-discover turret world coords (`cbc_cannon_mount.getX/Y/Z()`), live yaw/pitch/running state (`getYaw/getPitch/isRunning`), and live ammo counts (`createbigcannons:autocannon_ammo_container.list()`), broadcasting `TURRET_STATUS` heartbeats to the MOC.
+- [x] **Ammo & Weapon Telemetry:** Auto-discover turret world coords (`cbc_cannon_mount.getX/Y/Z()`), live yaw/pitch/running state (`getYaw/getPitch/isRunning`), and live ammo counts (`createbigcannons:autocannon_ammo_container.list()`), broadcasting `TURRET_STATUS` heartbeats to the MOC.
 
 ---
 

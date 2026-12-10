@@ -55,8 +55,9 @@ Detailed API notes, 1.21 breaking changes, and verified in-game probe outputs li
 
 ---
 
-## Current Status (Stage 2 Complete → Ready for Stage 3)
+## Current Status (Stage 3 Complete → Ready for Stage 4)
 - **Completed (Stage 0):** Repo scaffolding, GitHub installer (`tools/install.lua` defaulting to `kamrantekkit/radar` on `master`, `manifest.json`), Stage 0 probe (`tools/probe.lua`), **verified in-game `probe_dump.json`**, updated mod docs (`docs/mods/`), and CraftOS-PC simulator (`sim/` + `tools/test.ps1`).
 - **Completed (Stage 1):** Built and unit-tested `common/protocol.lua` (with `groupId` site grouping), `common/config.lua`, `common/math3d.lua`, and `common/net.lua` (`Watchdog`) in CraftOS-PC (`sim/test_stage1.lua`).
-- **Completed (Stage 2):** Built and integration-tested `radar/entry_store.lua` (`entry_history.json` persistence), `radar/tracker.lua` (exact UUID `player_detector` fusion, live HP, `ITEM` filtering, dropout hysteresis, `PERIMETER`/`PORTAL`/`TELEPORT` classification), and `radar/startup.lua` (concurrent poll + `MOC_CMD` listener) in CraftOS-PC (`sim/test_stage2.lua`); synced `manifest.json`.
-- **Next Up (Stage 3):** Build `turret/` native turret wrapper (per-`groupId` radar subscription, ROE filter-slot swapping via `create_radar:network_filterer_block_entity`, redstone/`stopAuto` safety interlocks & kill-switch, and `cbc_cannon_mount` + `autocannon_ammo_container` telemetry).
+- **Completed (Stage 2):** Built and integration-tested `radar/entry_store.lua` (`entry_history.json` persistence), `radar/tracker.lua` (exact UUID `player_detector` fusion, live HP, `ITEM` filtering, dropout hysteresis, `PERIMETER`/`PORTAL`/`TELEPORT` classification), and `radar/startup.lua` in CraftOS-PC (`sim/test_stage2.lua`).
+- **Completed (Stage 3):** Built and tested `turret/safety.lua` (kill-switch, master safe/ROE, >2s radar watchdog, ammo empty/low, TELEPORT priority, no-fire zones, friendly-fire guard), `turret/hardware.lua` (`cbc_cannon_mount`, `autocannon_ammo_container`, `network_filterer` ROE swap, `auto_pitch.stopAuto()`, `redstone_relay`), and `turret/startup.lua` (per-`groupId` subscription + terminate fail-safe) in CraftOS-PC (`sim/test_stage3.lua`); synced `manifest.json`.
+- **Next Up (Stage 4):** Build `moc/` Main Operations Centre (group/single/ALL radar fusion, 2D top-down camera with arrow pan/zoom, toggleable auto-jump, `[FOLLOW]`, selectable stored entry-point inspector, live contacts/HP list, and per-group weapons/ammo dashboard).
