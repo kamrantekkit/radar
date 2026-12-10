@@ -194,5 +194,7 @@ print("")
 require("sim.test_stage3")
 print("")
 require("sim.test_stage4")
+print("")
+require("sim.test_stage5")
 
 print("\nALL LOCAL CHECKS PASSED!")
