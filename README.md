@@ -21,16 +21,18 @@ Multi-computer radar surveillance, entry-point / teleport detection, and automat
 
 ## Installing / Updating In-Game (GitHub)
 
-Run on each computer (`radar`, `turret`, `moc`, `pocket`, or `probe`):
+Run this single command on **any** computer to launch the interactive **Terminal GUI Installer**:
 
 ```sh
-wget run https://raw.githubusercontent.com/kamrantekkit/radar/master/tools/install.lua <role>
+wget run https://raw.githubusercontent.com/kamrantekkit/radar/master/tools/install.lua
 ```
 
+- Use **Up/Down + Enter** (or mouse click/scroll) to pick a role (`moc`, `radar`, `turret`, `pocket`, or `probe`).
 - Automatically installs `<role>/startup.lua` as `/startup.lua` so the node starts on boot.
-- Prompts once for a **Network Password** (saved locally to `.net_secret.json`, never committed to GitHub), or pass `--key <password>` directly. You can also override it anytime via `"netKey"` in each node's local config (`radar_config.json`, `turret_config.json`, `moc_config.json`).
-- After the first install, self-update anytime with:
+- Press **`[S]`** to set, confirm, or clear your shared **Network Password** (`.net_secret.json`, never committed to GitHub), or override anytime via `"netKey"` in each node's local config (`radar_config.json`, `turret_config.json`, `moc_config.json`, `pocket_config.json`).
+- Press **`[R]`** to change the GitHub repo or branch on the fly.
+- After the first install:
+  - Run **`update`** to pull the latest files for that computer's saved role.
+  - Run **`update --gui`** to reopen the Terminal GUI anytime to switch roles, repo/branch, or network secret.
 
-```sh
-update
-```
+*(Prefer direct CLI install? Pass the role directly: `wget run https://raw.githubusercontent.com/kamrantekkit/radar/master/tools/install.lua <role> [--key <secret>]`)*
